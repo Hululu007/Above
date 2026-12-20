@@ -1,0 +1,656 @@
+import UIKit
+
+/// The unified home: one screen that mixes 抖音、红果短剧 and 人人影视. "全部"
+/// interleaves the three feeds; picking a platform narrows the same page to
+/// that site's real channels.
+final class HomeViewController: UIViewController {
+
+    private struct Platform {
+        let id: String
+        let title: String
+        let tagline: String
+        let defaultChannel: String
+        let accent: UIColor
+    }
+
+    private enum HomeSection {
+        case hero(card: MediaCard, kicker: String)
+        case rail(key: String, title: String, subtitle: String, items: [MediaCard])
+        case grid(key: String, title: String, subtitle: String, items: [MediaCard])
+        case notice(key: String, title: String, detail: String, action: String?, mode: String?)
+    }
+
+    private let platforms: [Platform] = [
+        Platform(id: "douyin", title: "抖音", tagline: "短视频热榜", defaultChannel: "recommend", accent: Theme.douyin),
+        Platform(id: "hongguo", title: "红果短剧", tagline: "刷剧不停", defaultChannel: "recommend", accent: Theme.hongguo),
+        Platform(id: "renren", title: "人人影视", tagline: "精选剧集", defaultChannel: "home", accent: Theme.renren)
+    ]
+
+    private var selectedPlatformIndex = -1
+    private var channelsByMode: [String: [ChannelTab]] = [:]
+    private var selectedChannel: [String: String] = [:]
+    private var pages: [String: FeedPage] = [:]
+    private var extraItems: [String: [MediaCard]] = [:]
+    private var nextCursor: [String: String] = [:]
+    private var hasMore: [String: Bool] = [:]
+    private var errors: [String: String] = [:]
+    private var loading: Set<String> = []
+    private var loadingMore: Set<String> = []
+    private var sections: [HomeSection] = []
+
+    private let platformBar = UIScrollView()
+    private let platformStack = UIStackView()
+    private let channelBar = UIScrollView()
+    private let channelStack = UIStackView()
+    private var channelBarHeight: NSLayoutConstraint?
+    private var collectionView: UICollectionView!
+    private let spinner = UIActivityIndicatorView(style: .large)
+    private let emptyLabel = UILabel()
+    private var didLoad = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = Theme.background
+        title = "AidenK"
+        navigationItem.largeTitleDisplayMode = .always
+
+        let search = UIBarButtonItem(image: UIImage(systemName: "magnifyingglass"), style: .plain, target: self, action: #selector(openSearch))
+        let settings = UIBarButtonItem(image: UIImage(systemName: "person.crop.circle"), style: .plain, target: self, action: #selector(openSettings))
+        navigationItem.rightBarButtonItems = [settings, search]
+
+        buildBars()
+        buildCollection()
+
+        spinner.color = Theme.textSecondary
+        spinner.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(spinner)
+        emptyLabel.font = .systemFont(ofSize: 13)
+        emptyLabel.textColor = Theme.textTertiary
+        emptyLabel.numberOfLines = 0
+        emptyLabel.textAlignment = .center
+        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(emptyLabel)
+        NSLayoutConstraint.activate([
+            spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            spinner.topAnchor.constraint(equalTo: collectionView.topAnchor, constant: 96),
+            emptyLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            emptyLabel.topAnchor.constraint(equalTo: spinner.bottomAnchor, constant: 12),
+            emptyLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 40),
+            emptyLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -40)
+        ])
+
+        refreshPlatformBar()
+
+        NotificationCenter.default.addObserver(self, selector: #selector(authChanged), name: .aidenkAuthChanged, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func authChanged() {
+        pages.removeAll()
+        extraItems.removeAll()
+        loadAll()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if !didLoad {
+            didLoad = true
+            loadAll()
+        }
+    }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    // MARK: - Bars
+
+    private func buildBars() {
+        platformBar.showsHorizontalScrollIndicator = false
+        platformBar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(platformBar)
+        platformStack.axis = .horizontal
+        platformStack.spacing = 8
+        platformStack.translatesAutoresizingMaskIntoConstraints = false
+        platformBar.addSubview(platformStack)
+        NSLayoutConstraint.activate([
+            platformBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            platformBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            platformBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            platformBar.heightAnchor.constraint(equalToConstant: 46),
+            platformStack.leadingAnchor.constraint(equalTo: platformBar.leadingAnchor, constant: 16),
+            platformStack.trailingAnchor.constraint(equalTo: platformBar.trailingAnchor, constant: -16),
+            platformStack.centerYAnchor.constraint(equalTo: platformBar.centerYAnchor),
+            platformStack.heightAnchor.constraint(equalToConstant: 34)
+        ])
+
+        channelBar.showsHorizontalScrollIndicator = false
+        channelBar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(channelBar)
+        channelStack.axis = .horizontal
+        channelStack.spacing = 8
+        channelStack.translatesAutoresizingMaskIntoConstraints = false
+        channelBar.addSubview(channelStack)
+        let height = channelBar.heightAnchor.constraint(equalToConstant: 0)
+        channelBarHeight = height
+        NSLayoutConstraint.activate([
+            channelBar.topAnchor.constraint(equalTo: platformBar.bottomAnchor),
+            channelBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            channelBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            height,
+            channelStack.leadingAnchor.constraint(equalTo: channelBar.leadingAnchor, constant: 16),
+            channelStack.trailingAnchor.constraint(equalTo: channelBar.trailingAnchor, constant: -16),
+            channelStack.centerYAnchor.constraint(equalTo: channelBar.centerYAnchor),
+            channelStack.heightAnchor.constraint(equalToConstant: 28)
+        ])
+    }
+
+    private func buildCollection() {
+        let layout = makeLayout()
+        collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.backgroundColor = Theme.background
+        collectionView.dataSource = self
+        collectionView.delegate = self
+        collectionView.showsVerticalScrollIndicator = false
+        collectionView.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 32, right: 0)
+        collectionView.register(PosterCell.self, forCellWithReuseIdentifier: PosterCell.reuseID)
+        collectionView.register(HeroCell.self, forCellWithReuseIdentifier: HeroCell.reuseID)
+        collectionView.register(NoticeCell.self, forCellWithReuseIdentifier: NoticeCell.reuseID)
+        collectionView.register(SectionHeaderView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: SectionHeaderView.reuseID)
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(collectionView)
+
+        let refresh = UIRefreshControl()
+        refresh.tintColor = Theme.textSecondary
+        refresh.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
+        collectionView.refreshControl = refresh
+
+        NSLayoutConstraint.activate([
+            collectionView.topAnchor.constraint(equalTo: channelBar.bottomAnchor),
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+
+    private func makeLayout() -> UICollectionViewCompositionalLayout {
+        UICollectionViewCompositionalLayout { [weak self] index, environment in
+            guard let self, let section = self.sections[safe: index] else { return nil }
+            switch section {
+            case .hero:
+                let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)))
+                let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(370)), subitems: [item])
+                let layout = NSCollectionLayoutSection(group: group)
+                layout.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 16, bottom: 10, trailing: 16)
+                return layout
+
+            case .rail:
+                let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(138), heightDimension: .fractionalHeight(1)))
+                let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(138), heightDimension: .absolute(252)), subitems: [item])
+                let layout = NSCollectionLayoutSection(group: group)
+                layout.interGroupSpacing = 10
+                layout.orthogonalScrollingBehavior = .continuous
+                layout.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16)
+                layout.boundarySupplementaryItems = [self.headerItem()]
+                return layout
+
+            case .grid:
+                let columns: CGFloat = environment.container.effectiveContentSize.width > 700 ? 5 : 3
+                let spacing: CGFloat = 10
+                let width = (environment.container.effectiveContentSize.width - 32 - spacing * (columns - 1)) / columns
+                let height = width * 1.42 + 54
+                let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)))
+                let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(height)), subitem: item, count: Int(columns))
+                group.interItemSpacing = .fixed(spacing)
+                let layout = NSCollectionLayoutSection(group: group)
+                layout.interGroupSpacing = 16
+                layout.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 16, trailing: 16)
+                layout.boundarySupplementaryItems = [self.headerItem()]
+                return layout
+
+            case .notice:
+                let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(96)))
+                let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(96)), subitems: [item])
+                let layout = NSCollectionLayoutSection(group: group)
+                layout.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 16, bottom: 10, trailing: 16)
+                return layout
+            }
+        }
+    }
+
+    private func headerItem() -> NSCollectionLayoutBoundarySupplementaryItem {
+        NSCollectionLayoutBoundarySupplementaryItem(
+            layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(42)),
+            elementKind: UICollectionView.elementKindSectionHeader,
+            alignment: .top
+        )
+    }
+
+    // MARK: - Data
+
+    private var selectedPlatform: Platform? {
+        selectedPlatformIndex >= 0 ? platforms[safe: selectedPlatformIndex] : nil
+    }
+
+    private func channel(for platform: Platform) -> String {
+        selectedChannel[platform.id] ?? platform.defaultChannel
+    }
+
+    private func loadAll() {
+        errors.removeAll()
+        for platform in platforms {
+            loadFeed(platform, channel: channel(for: platform), cursor: nil, replace: true)
+        }
+    }
+
+    private func loadFeed(_ platform: Platform, channel: String, cursor: String?, replace: Bool) {
+        loading.insert(platform.id)
+        updateStatus()
+        CoreAPI.shared.feed(mode: platform.id, channel: channel, cursor: cursor) { [weak self] result in
+            guard let self else { return }
+            self.loading.remove(platform.id)
+            switch result {
+            case .success(let page):
+                if replace {
+                    self.pages[platform.id] = page
+                    self.extraItems[platform.id] = []
+                }
+                self.nextCursor[platform.id] = page.nextCursor
+                self.hasMore[platform.id] = page.hasMore ?? false
+                self.errors[platform.id] = nil
+            case .failure(let error):
+                if replace { self.pages[platform.id] = nil }
+                self.errors[platform.id] = error.localizedDescription
+            }
+            self.rebuild()
+        }
+    }
+
+    private func loadMoreIfNeeded() {
+        guard selectedPlatformIndex >= 0, let platform = selectedPlatform else { return }
+        guard !loadingMore.contains(platform.id), hasMore[platform.id] == true else { return }
+        guard let cursor = nextCursor[platform.id], !cursor.isEmpty else { return }
+        let channel = channel(for: platform)
+        loadingMore.insert(platform.id)
+        CoreAPI.shared.feed(mode: platform.id, channel: channel, cursor: cursor) { [weak self] result in
+            guard let self else { return }
+            self.loadingMore.remove(platform.id)
+            if case .success(let page) = result {
+                self.extraItems[platform.id, default: []].append(contentsOf: page.items ?? [])
+                self.nextCursor[platform.id] = page.nextCursor
+                self.hasMore[platform.id] = page.hasMore ?? false
+                self.rebuild()
+            }
+        }
+    }
+
+    private func loadChannels(for platform: Platform) {
+        guard channelsByMode[platform.id] == nil else {
+            rebuildChannelBar()
+            return
+        }
+        CoreAPI.shared.channels(mode: platform.id) { [weak self] result in
+            guard let self else { return }
+            if case .success(let channels) = result {
+                let usable = channels.filter { channel in
+                    guard let kind = channel.kind else { return true }
+                    return kind == "short_feed" || kind == "grid" || kind == "shelves"
+                }
+                self.channelsByMode[platform.id] = usable
+            }
+            self.rebuildChannelBar()
+        }
+    }
+
+    private func rebuild() {
+        var next: [HomeSection] = []
+        if let platform = selectedPlatform {
+            if let page = pages[platform.id] {
+                let items = (page.items ?? []) + (extraItems[platform.id] ?? [])
+                let shelves = (page.shelves ?? []).filter { !($0.items ?? []).isEmpty }
+                if let hero = page.hero ?? items.first {
+                    next.append(.hero(card: hero, kicker: "\(platform.title) · \(channelTitle(for: platform))"))
+                }
+                for (index, shelf) in shelves.enumerated() {
+                    next.append(.rail(key: "shelf-\(platform.id)-\(index)", title: shelf.title ?? "推荐", subtitle: "", items: shelf.items ?? []))
+                }
+                if !items.isEmpty {
+                    next.append(.grid(key: "grid-\(platform.id)", title: "\(platform.title) · \(channelTitle(for: platform))", subtitle: "共 \(items.count) 个", items: items))
+                } else if shelves.isEmpty {
+                    next.append(.notice(key: "empty-\(platform.id)", title: "这里还没有内容", detail: errors[platform.id] ?? "换个频道试试，或稍后下拉刷新。", action: "刷新", mode: nil))
+                }
+            } else if let error = errors[platform.id] {
+                next.append(.notice(key: "error-\(platform.id)", title: "\(platform.title) 加载失败", detail: error, action: "重试", mode: platform.id))
+            }
+        } else {
+            var rails: [[MediaCard]] = []
+            var featured: (MediaCard, String)?
+            for platform in platforms {
+                guard let page = pages[platform.id] else { continue }
+                let items = (page.items ?? []) + (extraItems[platform.id] ?? [])
+                let shelfItems = (page.shelves ?? []).flatMap { $0.items ?? [] }
+                let all = items + shelfItems
+                if featured == nil, let hero = page.hero ?? items.first {
+                    featured = (hero, platform.title)
+                }
+                if !all.isEmpty {
+                    rails.append(all)
+                    next.append(.rail(key: "rail-\(platform.id)", title: "\(platform.title) · \(platform.tagline)", subtitle: "", items: Array(all.prefix(14))))
+                } else if platform.id == "douyin" {
+                    next.append(.notice(
+                        key: "notice-douyin-empty",
+                        title: "抖音需要登录",
+                        detail: "未登录时推荐流基本为空。扫码或导入 Cookie 后就能看到真实内容。",
+                        action: "去登录",
+                        mode: "douyin"
+                    ))
+                }
+            }
+            if let featured {
+                next.insert(.hero(card: featured.0, kicker: "本周精选 · \(featured.1)"), at: 0)
+            }
+            let mixed = interleave(rails, limit: 36)
+            if !mixed.isEmpty {
+                next.append(.grid(key: "grid-mixed", title: "为你推荐", subtitle: "三个平台混排", items: mixed))
+            }
+            for platform in platforms {
+                if let error = errors[platform.id], pages[platform.id] == nil {
+                    let isLogin = error.contains("登录") || error.contains("Cookie") || error.contains("登录后")
+                    next.append(.notice(
+                        key: "notice-\(platform.id)",
+                        title: isLogin ? "\(platform.title) 需要登录" : "\(platform.title) 暂时不可用",
+                        detail: error,
+                        action: isLogin ? "去登录" : "重试",
+                        mode: platform.id
+                    ))
+                }
+            }
+            if next.isEmpty, !loading.isEmpty {
+                next.append(.notice(key: "loading", title: "正在聚合三个平台", detail: "第一次启动需要一点时间…", action: nil, mode: nil))
+            }
+        }
+        sections = next
+        collectionView.reloadData()
+        updateStatus()
+    }
+
+    private func interleave(_ lists: [[MediaCard]], limit: Int) -> [MediaCard] {
+        var out: [MediaCard] = []
+        var seen = Set<String>()
+        var index = 0
+        while out.count < limit {
+            var added = false
+            for list in lists {
+                if let card = list[safe: index], seen.insert(card.identity).inserted {
+                    out.append(card)
+                    added = true
+                }
+                if out.count >= limit { break }
+            }
+            if !added { break }
+            index += 1
+        }
+        return out
+    }
+
+    private func channelTitle(for platform: Platform) -> String {
+        let id = channel(for: platform)
+        if let tab = (channelsByMode[platform.id] ?? []).first(where: { $0.id == id }) {
+            return tab.title
+        }
+        switch (platform.id, id) {
+        case ("douyin", "recommend"): return "推荐"
+        case ("hongguo", "recommend"): return "刷剧"
+        case ("renren", "home"): return "精选"
+        default: return id
+        }
+    }
+
+    private func updateStatus() {
+        let hasContent = sections.contains { section in
+            switch section {
+            case .hero, .rail, .grid: return true
+            case .notice: return false
+            }
+        }
+        if loading.isEmpty {
+            spinner.stopAnimating()
+        } else {
+            spinner.startAnimating()
+        }
+        spinner.isHidden = hasContent
+        emptyLabel.isHidden = hasContent || !loading.isEmpty
+        collectionView.refreshControl?.endRefreshing()
+    }
+
+    // MARK: - Bars content
+
+    private func refreshPlatformBar() {
+        platformStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let allSelected = selectedPlatformIndex < 0
+        platformStack.addArrangedSubview(makeChip(title: "全部", selected: allSelected, accent: Theme.accent, target: self, action: #selector(selectAllPlatforms)))
+        for (index, platform) in platforms.enumerated() {
+            let chip = makeChip(title: platform.title, selected: selectedPlatformIndex == index, accent: platform.accent, target: self, action: #selector(selectPlatform(_:)))
+            chip.tag = index
+            platformStack.addArrangedSubview(chip)
+        }
+        rebuildChannelBar()
+    }
+
+    private func rebuildChannelBar() {
+        channelStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard let platform = selectedPlatform else {
+            channelBarHeight?.constant = 0
+            channelBar.isHidden = true
+            return
+        }
+        let channels = channelsByMode[platform.id] ?? []
+        channelBarHeight?.constant = channels.isEmpty ? 0 : 38
+        channelBar.isHidden = channels.isEmpty
+        for tab in channels {
+            let selected = channel(for: platform) == tab.id
+            channelStack.addArrangedSubview(makeChip(title: tab.title, selected: selected, accent: platform.accent, target: self, action: #selector(selectChannel(_:))))
+            channelStack.arrangedSubviews.last?.accessibilityIdentifier = tab.id
+        }
+    }
+
+    @objc private func selectAllPlatforms() {
+        selectedPlatformIndex = -1
+        refreshPlatformBar()
+        sections = []
+        collectionView.reloadData()
+        if pages.isEmpty { loadAll() } else { rebuild() }
+    }
+
+    @objc private func selectPlatform(_ sender: UIButton) {
+        let index = sender.tag
+        guard platforms.indices.contains(index) else { return }
+        selectedPlatformIndex = index
+        let platform = platforms[index]
+        selectedChannel[platform.id] = selectedChannel[platform.id] ?? platform.defaultChannel
+        refreshPlatformBar()
+        loadChannels(for: platform)
+        sections = []
+        collectionView.reloadData()
+        if pages[platform.id] == nil {
+            loadFeed(platform, channel: channel(for: platform), cursor: nil, replace: true)
+        } else {
+            rebuild()
+        }
+    }
+
+    @objc private func selectChannel(_ sender: UIButton) {
+        guard let platform = selectedPlatform, let channelID = sender.accessibilityIdentifier else { return }
+        selectedChannel[platform.id] = channelID
+        rebuildChannelBar()
+        pages[platform.id] = nil
+        extraItems[platform.id] = []
+        loadFeed(platform, channel: channelID, cursor: nil, replace: true)
+    }
+
+    @objc private func pullToRefresh() {
+        if let platform = selectedPlatform {
+            loadFeed(platform, channel: channel(for: platform), cursor: nil, replace: true)
+        } else {
+            loadAll()
+        }
+    }
+
+    @objc private func openSearch() {
+        navigationController?.pushViewController(SearchViewController(), animated: true)
+    }
+
+    @objc private func openSettings() {
+        tabBarController?.selectedIndex = 2
+    }
+
+    private func openDetail(mode: String, card: MediaCard) {
+        let detail = DetailViewController(mode: mode, card: card)
+        navigationController?.pushViewController(detail, animated: true)
+    }
+
+    private func handleNotice(mode: String?, action: String?) {
+        if action == "去登录", let mode {
+            let login = LoginViewController(mode: mode)
+            let nav = UINavigationController(rootViewController: login)
+            present(nav, animated: true)
+            return
+        }
+        if let platform = selectedPlatform {
+            loadFeed(platform, channel: channel(for: platform), cursor: nil, replace: true)
+        } else {
+            loadAll()
+        }
+    }
+}
+
+// MARK: - Collection
+
+extension HomeViewController: UICollectionViewDataSource, UICollectionViewDelegate {
+    func numberOfSections(in collectionView: UICollectionView) -> Int { sections.count }
+
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        guard let item = sections[safe: section] else { return 0 }
+        switch item {
+        case .hero, .notice: return 1
+        case .rail(_, _, _, let items): return items.count
+        case .grid(_, _, _, let items): return items.count
+        }
+    }
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        guard let section = sections[safe: indexPath.section] else { return UICollectionViewCell() }
+        switch section {
+        case .hero(let card, let kicker):
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: HeroCell.reuseID, for: indexPath) as! HeroCell
+            cell.configure(card: card, kicker: kicker)
+            return cell
+        case .rail(_, _, _, let items), .grid(_, _, _, let items):
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: PosterCell.reuseID, for: indexPath) as! PosterCell
+            if let card = items[safe: indexPath.item] { cell.configure(card: card) }
+            return cell
+        case .notice(_, let title, let detail, let action, let mode):
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: NoticeCell.reuseID, for: indexPath) as! NoticeCell
+            cell.configure(title: title, detail: detail, action: action) { [weak self] in
+                self?.handleNotice(mode: mode, action: action)
+            }
+            return cell
+        }
+    }
+
+    func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
+        let header = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: SectionHeaderView.reuseID, for: indexPath) as! SectionHeaderView
+        if let section = sections[safe: indexPath.section] {
+            switch section {
+            case .rail(_, let title, let subtitle, _): header.configure(title: title, subtitle: subtitle)
+            case .grid(_, let title, let subtitle, _): header.configure(title: title, subtitle: subtitle)
+            default: header.configure(title: "")
+            }
+        }
+        return header
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        collectionView.deselectItem(at: indexPath, animated: false)
+        guard let section = sections[safe: indexPath.section] else { return }
+        switch section {
+        case .hero(let card, _):
+            openDetail(mode: card.source, card: card)
+        case .rail(_, _, _, let items), .grid(_, _, _, let items):
+            if let card = items[safe: indexPath.item] {
+                openDetail(mode: card.source, card: card)
+            }
+        case .notice:
+            break
+        }
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard scrollView.isDragging || scrollView.isDecelerating else { return }
+        let offset = scrollView.contentOffset.y + scrollView.bounds.height
+        if offset > scrollView.contentSize.height - 400 {
+            loadMoreIfNeeded()
+        }
+    }
+}
+
+/// A full-width message with an optional button: login prompts, empty states,
+/// per-platform failures.
+final class NoticeCell: UICollectionViewCell {
+    static let reuseID = "NoticeCell"
+
+    private let titleLabel = UILabel()
+    private let detailLabel = UILabel()
+    private let actionButton = UIButton(type: .system)
+    private var action: (() -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        contentView.backgroundColor = Theme.elevated
+        contentView.layer.cornerRadius = Theme.corner
+        contentView.layer.cornerCurve = .continuous
+
+        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        titleLabel.textColor = Theme.textPrimary
+        detailLabel.font = .systemFont(ofSize: 12)
+        detailLabel.textColor = Theme.textTertiary
+        detailLabel.numberOfLines = 2
+
+        actionButton.titleLabel?.font = .systemFont(ofSize: 12, weight: .semibold)
+        actionButton.setTitleColor(.white, for: .normal)
+        actionButton.backgroundColor = Theme.accent
+        actionButton.layer.cornerRadius = 14
+        actionButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
+        actionButton.addTarget(self, action: #selector(tapped), for: .touchUpInside)
+
+        let textStack = UIStackView(arrangedSubviews: [titleLabel, detailLabel])
+        textStack.axis = .vertical
+        textStack.spacing = 4
+
+        let row = UIStackView(arrangedSubviews: [textStack, actionButton])
+        row.axis = .horizontal
+        row.spacing = 12
+        row.alignment = .center
+        row.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            row.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            actionButton.heightAnchor.constraint(equalToConstant: 30)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure(title: String, detail: String, action: String?, handler: @escaping () -> Void) {
+        titleLabel.text = title
+        detailLabel.text = detail
+        actionButton.setTitle(action, for: .normal)
+        actionButton.isHidden = action == nil
+        self.action = handler
+    }
+
+    @objc private func tapped() { action?() }
+}

@@ -1,0 +1,7 @@
+module MyDouyinCore {
+    header "mydouyin_core.h"
+    export *
+    link "resolv"
+    link framework "CoreFoundation"
+    link framework "Security"
+}
