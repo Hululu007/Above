@@ -34,7 +34,7 @@ enum Theme {
         case "douyin": return "抖音"
         case "hongguo": return "红果短剧"
         case "renren": return "人人影视"
-        default: return mode
+        default: return PlatformCatalog.shared.title(for: mode) ?? mode
         }
     }
 
@@ -120,4 +120,5 @@ func makeBottomShadow(height: CGFloat = 90) -> CAGradientLayer {
 
 extension Notification.Name {
     static let aidenkAuthChanged = Notification.Name("Above.authChanged")
+    static let abovePlatformsChanged = Notification.Name("Above.platformsChanged")
 }

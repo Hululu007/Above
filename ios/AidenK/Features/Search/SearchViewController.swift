@@ -23,7 +23,7 @@ final class SearchViewController: UIViewController {
 
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
-        searchController.searchBar.placeholder = "搜索抖音、红果、人人影视"
+        searchController.searchBar.placeholder = "搜索各平台内容"
         searchController.searchBar.tintColor = Theme.accent
         searchController.searchBar.searchTextField.textColor = Theme.textPrimary
         searchController.searchBar.searchTextField.backgroundColor = Theme.chip
@@ -109,7 +109,7 @@ final class SearchViewController: UIViewController {
         hintContainer.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(hintContainer)
 
-        hintLabel.text = "三个平台一起搜"
+        hintLabel.text = "多平台一起搜"
         hintLabel.font = .systemFont(ofSize: 15, weight: .semibold)
         hintLabel.textColor = Theme.textSecondary
         hintLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -167,7 +167,8 @@ final class SearchViewController: UIViewController {
         hintContainer.isHidden = true
         spinner.startAnimating()
         let work = DispatchWorkItem { [weak self] in
-            CoreAPI.shared.search(text: query) { result in
+            let modes = PlatformCatalog.shared.platforms.filter { $0.supportsSearch }.map { $0.id }
+            CoreAPI.shared.search(text: query, modes: modes) { result in
                 guard let self, self.lastQuery == query else { return }
                 self.spinner.stopAnimating()
                 switch result {

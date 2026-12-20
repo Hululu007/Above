@@ -60,10 +60,28 @@ final class CoreAPI {
         guard var text = raw, !text.isEmpty else { return nil }
         text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.hasPrefix("//") { text = "https:" + text }
-        guard let parsed = URL(string: text), let scheme = parsed.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+        guard let endpoint = self.endpoint else {
+            guard let url = URL(string: text), let scheme = url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https" else { return nil }
+            return url
+        }
+
+        // Core-relative paths: plugin icons (`/api/v1/modes/x/icon`) and the
+        // image proxy itself. The token rides along so URLSession can read them.
+        if text.hasPrefix("/") {
+            var base = endpoint.api
+            if base.hasSuffix("/") { base.removeLast() }
+            var absolute = base + text
+            if !absolute.contains("token=") {
+                absolute += absolute.contains("?") ? "&token=\(endpoint.authToken)" : "?token=\(endpoint.authToken)"
+            }
+            return URL(string: absolute)
+        }
+
+        guard let parsed = URL(string: text), let scheme = parsed.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else {
             return nil
         }
-        guard let endpoint else { return parsed }
 
         if let coreHost = URL(string: endpoint.api)?.host, parsed.host == coreHost {
             // Already a core URL: make sure the token is on it.
@@ -100,7 +118,7 @@ final class CoreAPI {
 
     // MARK: - Transport
 
-    private func send(path: String,
+    func send(path: String,
                       method: String = "GET",
                       query: [String: String] = [:],
                       json: Any? = nil,
@@ -147,7 +165,7 @@ final class CoreAPI {
         }.resume()
     }
 
-    private func get<T: Decodable>(_ path: String,
+    func get<T: Decodable>(_ path: String,
                                    query: [String: String] = [:],
                                    as type: T.Type,
                                    completion: @escaping (Result<T, Error>) -> Void) {
@@ -165,7 +183,7 @@ final class CoreAPI {
         }
     }
 
-    private func post<T: Decodable>(_ path: String,
+    func post<T: Decodable>(_ path: String,
                                     json: Any,
                                     as type: T.Type,
                                     completion: @escaping (Result<T, Error>) -> Void) {
@@ -256,10 +274,10 @@ final class CoreAPI {
         send(path: "/api/v1/play/progress", method: "POST", json: body) { _ in }
     }
 
-    /// Only the three bundled sites are queried: the core's `mode=all` would
-    /// also drag in every other mode it ships with.
-    func search(text: String, completion: @escaping (Result<[SearchSection], Error>) -> Void) {
-        let modes = ["douyin", "hongguo", "renren"]
+    /// Only the platforms this app shows are queried: the core's `mode=all`
+    /// would also drag in every other mode it ships with.
+    func search(text: String, modes requested: [String], completion: @escaping (Result<[SearchSection], Error>) -> Void) {
+        let modes = requested.isEmpty ? ["douyin", "hongguo", "renren"] : requested
         var collected: [String: SearchSection] = [:]
         var remaining = modes.count
         var lastError: Error?

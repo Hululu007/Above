@@ -18,6 +18,8 @@ settings:
     CODE_SIGNING_REQUIRED: NO
     DEVELOPMENT_TEAM: ""
     ENABLE_USER_SCRIPT_SANDBOXING: NO
+    SWIFT_OBJC_BRIDGING_HEADER: AidenK/Support/Above-Bridging-Header.h
+    OTHER_LDFLAGS: "$(inherited) -lz"
 
 targets:
   AidenK:

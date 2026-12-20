@@ -59,12 +59,13 @@ final class SettingsViewController: UIViewController {
 }
 
 extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 3 }
+    func numberOfSections(in tableView: UITableView) -> Int { 4 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
         case 0: return modes.count
         case 1: return 1
+        case 2: return 1
         default: return 3
         }
     }
@@ -72,7 +73,8 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
         case 0: return "平台账号"
-        case 1: return "存储"
+        case 1: return "插件"
+        case 2: return "存储"
         default: return "关于"
         }
     }
@@ -83,6 +85,7 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
         cell.textLabel?.textColor = Theme.textPrimary
         cell.detailTextLabel?.textColor = Theme.textTertiary
         cell.accessoryView = nil
+        cell.accessoryType = .none
         cell.selectionStyle = .none
 
         switch indexPath.section {
@@ -98,6 +101,11 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             cell.accessoryView = label
             cell.selectionStyle = .default
         case 1:
+            cell.textLabel?.text = "插件管理"
+            cell.accessoryType = .disclosureIndicator
+            cell.accessoryView = accessoryLabel("市场 · 导入")
+            cell.selectionStyle = .default
+        case 2:
             cell.textLabel?.text = "清除封面缓存"
             cell.selectionStyle = .default
         default:
@@ -109,7 +117,9 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
                 cell.accessoryView = accessoryLabel(CoreRuntime.shared.statusText)
             } else {
                 cell.textLabel?.text = "平台"
-                cell.accessoryView = accessoryLabel("抖音 · 红果 · 人人影视")
+                let plugins = PlatformCatalog.shared.platforms.filter { $0.isPlugin }.count
+                let base = "3 个内置平台"
+                cell.accessoryView = accessoryLabel(plugins > 0 ? "\(base) · \(plugins) 个插件" : base)
             }
         }
         return cell
@@ -134,6 +144,8 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
                 showToast("\(mode.1) 免登录，直接看", in: view)
             }
         } else if indexPath.section == 1 {
+            navigationController?.pushViewController(PluginListViewController(), animated: true)
+        } else if indexPath.section == 2 {
             ImageLoader.shared.clear()
             showToast("封面缓存已清除", in: view)
         }

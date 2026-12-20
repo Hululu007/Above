@@ -5,14 +5,6 @@ import UIKit
 /// that site's real channels.
 final class HomeViewController: UIViewController {
 
-    private struct Platform {
-        let id: String
-        let title: String
-        let tagline: String
-        let defaultChannel: String
-        let accent: UIColor
-    }
-
     private enum HomeSection {
         case hero(card: MediaCard, kicker: String)
         case rail(key: String, title: String, subtitle: String, items: [MediaCard])
@@ -20,13 +12,10 @@ final class HomeViewController: UIViewController {
         case notice(key: String, title: String, detail: String, action: String?, mode: String?)
     }
 
-    private let platforms: [Platform] = [
-        Platform(id: "douyin", title: "抖音", tagline: "短视频热榜", defaultChannel: "recommend", accent: Theme.douyin),
-        Platform(id: "hongguo", title: "红果短剧", tagline: "刷剧不停", defaultChannel: "recommend", accent: Theme.hongguo),
-        Platform(id: "renren", title: "人人影视", tagline: "精选剧集", defaultChannel: "home", accent: Theme.renren)
-    ]
+    private var platforms: [AppPlatform] { PlatformCatalog.shared.platforms }
 
-    private var selectedPlatformIndex = -1
+    private var selectedPlatformId: String?
+    private var retriedChannels: Set<String> = []
     private var channelsByMode: [String: [ChannelTab]] = [:]
     private var selectedChannel: [String: String] = [:]
     private var pages: [String: FeedPage] = [:]
@@ -80,8 +69,12 @@ final class HomeViewController: UIViewController {
         ])
 
         refreshPlatformBar()
+        PlatformCatalog.shared.refresh { [weak self] in
+            self?.platformsDidChange()
+        }
 
         NotificationCenter.default.addObserver(self, selector: #selector(authChanged), name: .aidenkAuthChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(platformsChanged), name: .abovePlatformsChanged, object: nil)
     }
 
     deinit {
@@ -91,7 +84,30 @@ final class HomeViewController: UIViewController {
     @objc private func authChanged() {
         pages.removeAll()
         extraItems.removeAll()
+        retriedChannels.removeAll()
         loadAll()
+    }
+
+    @objc private func platformsChanged() {
+        platformsDidChange()
+    }
+
+    /// A plugin was installed or removed: keep the current selection if it
+    /// still exists, then pull channels and feeds for anything new.
+    private func platformsDidChange() {
+        if let id = selectedPlatformId, !platforms.contains(where: { $0.id == id }) {
+            selectedPlatformId = nil
+        }
+        refreshPlatformBar()
+        for platform in platforms {
+            if channelsByMode[platform.id] == nil {
+                loadChannels(for: platform)
+            }
+            if pages[platform.id] == nil && !loading.contains(platform.id) {
+                loadFeed(platform, channel: channel(for: platform), cursor: nil, replace: true)
+            }
+        }
+        rebuild()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -229,12 +245,15 @@ final class HomeViewController: UIViewController {
 
     // MARK: - Data
 
-    private var selectedPlatform: Platform? {
-        selectedPlatformIndex >= 0 ? platforms[safe: selectedPlatformIndex] : nil
+    private var selectedPlatform: AppPlatform? {
+        guard let selectedPlatformId else { return nil }
+        return platforms.first { $0.id == selectedPlatformId }
     }
 
-    private func channel(for platform: Platform) -> String {
-        selectedChannel[platform.id] ?? platform.defaultChannel
+    private func channel(for platform: AppPlatform) -> String {
+        if let chosen = selectedChannel[platform.id] { return chosen }
+        if let first = channelsByMode[platform.id]?.first?.id { return first }
+        return platform.defaultChannel
     }
 
     private func loadAll() {
@@ -244,7 +263,7 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    private func loadFeed(_ platform: Platform, channel: String, cursor: String?, replace: Bool) {
+    private func loadFeed(_ platform: AppPlatform, channel: String, cursor: String?, replace: Bool) {
         loading.insert(platform.id)
         updateStatus()
         CoreAPI.shared.feed(mode: platform.id, channel: channel, cursor: cursor) { [weak self] result in
@@ -262,13 +281,19 @@ final class HomeViewController: UIViewController {
             case .failure(let error):
                 if replace { self.pages[platform.id] = nil }
                 self.errors[platform.id] = error.localizedDescription
+                if replace, platform.isPlugin, !self.retriedChannels.contains(platform.id),
+                   let first = self.channelsByMode[platform.id]?.first?.id, first != channel {
+                    self.retriedChannels.insert(platform.id)
+                    self.loadFeed(platform, channel: first, cursor: nil, replace: true)
+                    return
+                }
             }
             self.rebuild()
         }
     }
 
     private func loadMoreIfNeeded() {
-        guard selectedPlatformIndex >= 0, let platform = selectedPlatform else { return }
+        guard let platform = selectedPlatform else { return }
         guard !loadingMore.contains(platform.id), hasMore[platform.id] == true else { return }
         guard let cursor = nextCursor[platform.id], !cursor.isEmpty else { return }
         let channel = channel(for: platform)
@@ -285,7 +310,7 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    private func loadChannels(for platform: Platform) {
+    private func loadChannels(for platform: AppPlatform) {
         guard channelsByMode[platform.id] == nil else {
             rebuildChannelBar()
             return
@@ -298,6 +323,13 @@ final class HomeViewController: UIViewController {
                     return kind == "short_feed" || kind == "grid" || kind == "shelves"
                 }
                 self.channelsByMode[platform.id] = usable
+                if let current = self.selectedChannel[platform.id], !usable.contains(where: { $0.id == current }),
+                   let first = usable.first?.id {
+                    self.selectedChannel[platform.id] = first
+                    if self.pages[platform.id] == nil {
+                        self.loadFeed(platform, channel: first, cursor: nil, replace: true)
+                    }
+                }
             }
             self.rebuildChannelBar()
         }
@@ -352,7 +384,7 @@ final class HomeViewController: UIViewController {
             }
             let mixed = interleave(rails, limit: 36)
             if !mixed.isEmpty {
-                next.append(.grid(key: "grid-mixed", title: "为你推荐", subtitle: "三个平台混排", items: mixed))
+                next.append(.grid(key: "grid-mixed", title: "为你推荐", subtitle: "多平台混排", items: mixed))
             }
             for platform in platforms {
                 if let error = errors[platform.id], pages[platform.id] == nil {
@@ -367,7 +399,7 @@ final class HomeViewController: UIViewController {
                 }
             }
             if next.isEmpty, !loading.isEmpty {
-                next.append(.notice(key: "loading", title: "正在聚合三个平台", detail: "第一次启动需要一点时间…", action: nil, mode: nil))
+                next.append(.notice(key: "loading", title: "正在聚合各平台", detail: "第一次启动需要一点时间…", action: nil, mode: nil))
             }
         }
         sections = next
@@ -394,7 +426,7 @@ final class HomeViewController: UIViewController {
         return out
     }
 
-    private func channelTitle(for platform: Platform) -> String {
+    private func channelTitle(for platform: AppPlatform) -> String {
         let id = channel(for: platform)
         if let tab = (channelsByMode[platform.id] ?? []).first(where: { $0.id == id }) {
             return tab.title
@@ -428,11 +460,11 @@ final class HomeViewController: UIViewController {
 
     private func refreshPlatformBar() {
         platformStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let allSelected = selectedPlatformIndex < 0
+        let allSelected = selectedPlatform == nil
         platformStack.addArrangedSubview(makeChip(title: "全部", selected: allSelected, accent: Theme.accent, target: self, action: #selector(selectAllPlatforms)))
-        for (index, platform) in platforms.enumerated() {
-            let chip = makeChip(title: platform.title, selected: selectedPlatformIndex == index, accent: platform.accent, target: self, action: #selector(selectPlatform(_:)))
-            chip.tag = index
+        for platform in platforms {
+            let chip = makeChip(title: platform.title, selected: selectedPlatform?.id == platform.id, accent: platform.accent, target: self, action: #selector(selectPlatform(_:)))
+            chip.accessibilityIdentifier = platform.id
             platformStack.addArrangedSubview(chip)
         }
         rebuildChannelBar()
@@ -456,7 +488,7 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func selectAllPlatforms() {
-        selectedPlatformIndex = -1
+        selectedPlatformId = nil
         refreshPlatformBar()
         sections = []
         collectionView.reloadData()
@@ -464,10 +496,9 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func selectPlatform(_ sender: UIButton) {
-        let index = sender.tag
-        guard platforms.indices.contains(index) else { return }
-        selectedPlatformIndex = index
-        let platform = platforms[index]
+        guard let id = sender.accessibilityIdentifier,
+              let platform = platforms.first(where: { $0.id == id }) else { return }
+        selectedPlatformId = platform.id
         selectedChannel[platform.id] = selectedChannel[platform.id] ?? platform.defaultChannel
         refreshPlatformBar()
         loadChannels(for: platform)
