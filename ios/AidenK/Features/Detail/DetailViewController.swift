@@ -191,7 +191,6 @@ final class DetailViewController: UIViewController {
         backdrop.setImage(CoreAPI.shared.imageURL(raw: card.cover, source: card.source))
         titleLabel.text = card.displayTitle
         var meta: [String] = [Theme.name(for: card.source)]
-        if let year = card.badge, !year.isEmpty { meta.append(year) }
         if let total = card.totalEpisodes, total > 1 { meta.append("全 \(total) 集") }
         if let score = card.score, !score.isEmpty { meta.append("评分 \(score)") }
         if let author = card.author, !author.isEmpty { meta.append(author) }

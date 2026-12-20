@@ -142,7 +142,7 @@ final class HomeViewController: UIViewController {
             channelStack.leadingAnchor.constraint(equalTo: channelBar.leadingAnchor, constant: 16),
             channelStack.trailingAnchor.constraint(equalTo: channelBar.trailingAnchor, constant: -16),
             channelStack.centerYAnchor.constraint(equalTo: channelBar.centerYAnchor),
-            channelStack.heightAnchor.constraint(equalToConstant: 28)
+            channelStack.heightAnchor.constraint(equalToConstant: 30)
         ])
     }
 
