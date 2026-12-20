@@ -2,14 +2,6 @@ import Foundation
 
 extension CoreAPI {
 
-    // MARK: - Modes
-
-    func modes(completion: @escaping (Result<[ModeInfo], Error>) -> Void) {
-        get("/api/v1/modes", as: ModesReply.self) { result in
-            completion(result.map { $0.modes ?? [] })
-        }
-    }
-
     // MARK: - Plugins
 
     func installedPlugins(completion: @escaping (Result<[PluginInfo], Error>) -> Void) {
