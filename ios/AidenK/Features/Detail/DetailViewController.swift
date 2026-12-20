@@ -195,7 +195,7 @@ final class DetailViewController: UIViewController {
         if let score = card.score, !score.isEmpty { meta.append("评分 \(score)") }
         if let author = card.author, !author.isEmpty { meta.append(author) }
         metaLabel.text = meta.joined(separator: "  ·  ")
-        playButton.setTitle(card.source == "douyin" ? "  播放视频" : "  从第 1 集播放", for: .normal)
+        playButton.setTitle((card.source == "douyin" || card.aspect == "9:16") ? "  播放视频" : "  从第 1 集播放", for: .normal)
     }
 
     private func loadDetail() {

@@ -135,9 +135,10 @@ final class HomeViewController: UIViewController {
             platformBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             platformBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             platformBar.heightAnchor.constraint(equalToConstant: 46),
-            platformStack.leadingAnchor.constraint(equalTo: platformBar.leadingAnchor, constant: 16),
-            platformStack.trailingAnchor.constraint(equalTo: platformBar.trailingAnchor, constant: -16),
-            platformStack.centerYAnchor.constraint(equalTo: platformBar.centerYAnchor),
+            platformStack.leadingAnchor.constraint(equalTo: platformBar.contentLayoutGuide.leadingAnchor, constant: 16),
+            platformStack.trailingAnchor.constraint(equalTo: platformBar.contentLayoutGuide.trailingAnchor, constant: -16),
+            platformStack.topAnchor.constraint(equalTo: platformBar.contentLayoutGuide.topAnchor, constant: 6),
+            platformStack.bottomAnchor.constraint(equalTo: platformBar.contentLayoutGuide.bottomAnchor, constant: -6),
             platformStack.heightAnchor.constraint(equalToConstant: 34)
         ])
 
@@ -155,9 +156,10 @@ final class HomeViewController: UIViewController {
             channelBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             channelBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             height,
-            channelStack.leadingAnchor.constraint(equalTo: channelBar.leadingAnchor, constant: 16),
-            channelStack.trailingAnchor.constraint(equalTo: channelBar.trailingAnchor, constant: -16),
-            channelStack.centerYAnchor.constraint(equalTo: channelBar.centerYAnchor),
+            channelStack.leadingAnchor.constraint(equalTo: channelBar.contentLayoutGuide.leadingAnchor, constant: 16),
+            channelStack.trailingAnchor.constraint(equalTo: channelBar.contentLayoutGuide.trailingAnchor, constant: -16),
+            channelStack.topAnchor.constraint(equalTo: channelBar.contentLayoutGuide.topAnchor, constant: 4),
+            channelStack.bottomAnchor.constraint(equalTo: channelBar.contentLayoutGuide.bottomAnchor, constant: -4),
             channelStack.heightAnchor.constraint(equalToConstant: 30)
         ])
     }
