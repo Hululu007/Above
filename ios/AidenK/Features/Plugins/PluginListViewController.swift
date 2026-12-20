@@ -9,6 +9,7 @@ final class PluginListViewController: UIViewController {
     private enum Row {
         case importLink
         case importFile
+        case subscribe
         case installed(PluginInfo)
         case market(MarketPlugin)
         case placeholder(String)
@@ -25,7 +26,7 @@ final class PluginListViewController: UIViewController {
 
     private var rows: [[Row]] {
         var sections: [[Row]] = []
-        sections.append([.importLink, .importFile])
+        sections.append([.importLink, .importFile, .subscribe])
 
         if loadingInstalled && installed.isEmpty {
             sections.append([.placeholder("正在读取已安装插件…")])
@@ -47,11 +48,12 @@ final class PluginListViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
-        title = "插件"
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        title = "资源"
         navigationItem.largeTitleDisplayMode = .never
 
-        table.backgroundColor = Theme.background
+        table.backgroundColor = .clear
         table.separatorColor = Theme.separator
         table.dataSource = self
         table.delegate = self
@@ -61,9 +63,23 @@ final class PluginListViewController: UIViewController {
         table.refreshControl = refresh
         refresh.tintColor = Theme.textSecondary
         refresh.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: view.bounds.width, height: 78))
+        header.autoresizingMask = [.flexibleWidth]
+        let headerTitle = UILabel(frame: CGRect(x: 24, y: 14, width: 260, height: 38))
+        headerTitle.text = "资源"
+        headerTitle.font = .systemFont(ofSize: 31, weight: .heavy)
+        headerTitle.textColor = Theme.textPrimary
+        header.addSubview(headerTitle)
+        let headerSubtitle = UILabel(frame: CGRect(x: 24, y: 50, width: 320, height: 20))
+        headerSubtitle.text = "插件、订阅与内容来源"
+        headerSubtitle.font = .systemFont(ofSize: 13, weight: .medium)
+        headerSubtitle.textColor = Theme.textTertiary
+        header.addSubview(headerSubtitle)
+        table.tableHeaderView = header
+
         view.addSubview(table)
         NSLayoutConstraint.activate([
-            table.topAnchor.constraint(equalTo: view.topAnchor),
+            table.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             table.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             table.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             table.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -72,11 +88,21 @@ final class PluginListViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        navigationController?.setNavigationBarHidden(false, animated: animated)
+        let isRoot = navigationController?.viewControllers.count == 1
+        navigationController?.setNavigationBarHidden(isRoot, animated: animated)
         loadAll()
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if let header = table.tableHeaderView {
+            var frame = header.frame
+            frame.size.width = table.bounds.width
+            header.frame = frame
+        }
+    }
 
     @objc private func pullToRefresh() {
         loadAll()
@@ -192,6 +218,13 @@ final class PluginListViewController: UIViewController {
         }.resume()
     }
 
+    private func presentSubscription() {
+        let controller = SubscriptionViewController()
+        let nav = UINavigationController(rootViewController: controller)
+        nav.modalPresentationStyle = .formSheet
+        present(nav, animated: true)
+    }
+
     private func install(_ data: Data) {
         do {
             let bundle = try PluginBundleBuilder.bundleData(from: data)
@@ -302,6 +335,10 @@ extension PluginListViewController: UITableViewDataSource, UITableViewDelegate {
             cell.textLabel?.text = "从文件导入"
             cell.detailTextLabel?.text = "在「文件」里选插件包"
             cell.accessoryType = .disclosureIndicator
+        case .subscribe:
+            cell.textLabel?.text = "导入插件订阅"
+            cell.detailTextLabel?.text = "保存订阅源，插件索引从这里更新"
+            cell.accessoryType = .disclosureIndicator
         case .installed(let plugin):
             cell.textLabel?.text = plugin.title
             let version = plugin.version.map { "v\($0)" } ?? "v?"
@@ -350,6 +387,8 @@ extension PluginListViewController: UITableViewDataSource, UITableViewDelegate {
             promptForLink()
         case .importFile:
             pickFile()
+        case .subscribe:
+            presentSubscription()
         case .installed(let plugin):
             if !(plugin.builtin ?? false) { remove(plugin) }
         case .market(let plugin):

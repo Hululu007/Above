@@ -39,7 +39,8 @@ final class HomeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
+        view.backgroundColor = .clear
+        view.isOpaque = false
         title = "Above"
         navigationItem.largeTitleDisplayMode = .always
 
@@ -112,6 +113,7 @@ final class HomeViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(true, animated: animated)
         if !didLoad {
             didLoad = true
             loadAll()
@@ -167,7 +169,7 @@ final class HomeViewController: UIViewController {
     private func buildCollection() {
         let layout = makeLayout()
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
-        collectionView.backgroundColor = Theme.background
+        collectionView.backgroundColor = .clear
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.showsVerticalScrollIndicator = false
@@ -531,11 +533,11 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func openSearch() {
-        navigationController?.pushViewController(SearchViewController(), animated: true)
+        AppRouter.selectTab?(1)
     }
 
     @objc private func openSettings() {
-        tabBarController?.selectedIndex = 2
+        AppRouter.selectTab?(5)
     }
 
     private func openDetail(mode: String, card: MediaCard) {

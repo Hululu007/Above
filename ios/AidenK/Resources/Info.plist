@@ -33,6 +33,8 @@
 	<string>Above 需要访问本机内核接口来聚合视频内容。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Above 需要写入相册，用来保存储存下来的图片。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Above 需要从相册选择一张图片，用作 App 的自定义背景。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -3,7 +3,7 @@ import UIKit
 /// Cross-platform search: one query, one section per site, each keeping the
 /// site's own results.
 final class SearchViewController: UIViewController {
-    private let searchController = UISearchController(searchResultsController: nil)
+    private let searchBar = UISearchBar()
     private var sections: [SearchSection] = []
     private var collectionView: UICollectionView!
     private let spinner = UIActivityIndicatorView(style: .medium)
@@ -17,20 +17,12 @@ final class SearchViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
+        view.backgroundColor = .clear
+        view.isOpaque = false
         title = "搜索"
         navigationItem.largeTitleDisplayMode = .never
 
-        searchController.searchResultsUpdater = self
-        searchController.obscuresBackgroundDuringPresentation = false
-        searchController.searchBar.placeholder = "搜索各平台内容"
-        searchController.searchBar.tintColor = Theme.accent
-        searchController.searchBar.searchTextField.textColor = Theme.textPrimary
-        searchController.searchBar.searchTextField.backgroundColor = Theme.chip
-        navigationItem.searchController = searchController
-        navigationItem.hidesSearchBarWhenScrolling = false
-        definesPresentationContext = true
-
+        buildSearchBar()
         buildCollection()
         buildHint()
 
@@ -39,16 +31,41 @@ final class SearchViewController: UIViewController {
         view.addSubview(spinner)
         NSLayoutConstraint.activate([
             spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            spinner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 90)
+            spinner.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 72)
         ])
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        navigationController?.setNavigationBarHidden(false, animated: animated)
+        navigationController?.setNavigationBarHidden(true, animated: animated)
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    private func buildSearchBar() {
+        searchBar.translatesAutoresizingMaskIntoConstraints = false
+        searchBar.delegate = self
+        searchBar.placeholder = "搜索各平台内容"
+        searchBar.searchBarStyle = .minimal
+        searchBar.backgroundImage = UIImage()
+        searchBar.tintColor = Theme.accent
+        searchBar.searchTextField.backgroundColor = Theme.chip
+        searchBar.searchTextField.textColor = Theme.textPrimary
+        searchBar.searchTextField.attributedPlaceholder = NSAttributedString(
+            string: "搜索各平台内容",
+            attributes: [.foregroundColor: Theme.textTertiary]
+        )
+        searchBar.searchTextField.layer.cornerRadius = 12
+        searchBar.searchTextField.layer.cornerCurve = .continuous
+        searchBar.searchTextField.clipsToBounds = true
+        view.addSubview(searchBar)
+        NSLayoutConstraint.activate([
+            searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            searchBar.heightAnchor.constraint(equalToConstant: 48)
+        ])
+    }
 
     private func buildCollection() {
         let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
@@ -87,7 +104,7 @@ final class SearchViewController: UIViewController {
             return layout
         }
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
-        collectionView.backgroundColor = Theme.background
+        collectionView.backgroundColor = .clear
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.showsVerticalScrollIndicator = false
@@ -98,7 +115,7 @@ final class SearchViewController: UIViewController {
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(collectionView)
         NSLayoutConstraint.activate([
-            collectionView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            collectionView.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 6),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -135,7 +152,7 @@ final class SearchViewController: UIViewController {
         }
 
         NSLayoutConstraint.activate([
-            hintContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 18),
+            hintContainer.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 16),
             hintContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
             hintContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
             hintLabel.topAnchor.constraint(equalTo: hintContainer.topAnchor),
@@ -149,7 +166,8 @@ final class SearchViewController: UIViewController {
 
     @objc private func hotTapped(_ sender: UIButton) {
         guard let word = sender.accessibilityIdentifier else { return }
-        searchController.searchBar.text = word
+        searchBar.text = word
+        searchBar.resignFirstResponder()
         runSearch(word)
     }
 
@@ -191,9 +209,13 @@ final class SearchViewController: UIViewController {
     }
 }
 
-extension SearchViewController: UISearchResultsUpdating {
-    func updateSearchResults(for searchController: UISearchController) {
-        runSearch(searchController.searchBar.text ?? "")
+extension SearchViewController: UISearchBarDelegate {
+    func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        runSearch(searchText)
+    }
+
+    func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        searchBar.resignFirstResponder()
     }
 }
 

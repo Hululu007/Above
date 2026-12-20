@@ -13,20 +13,35 @@ final class SettingsViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
+        view.backgroundColor = .clear
+        view.isOpaque = false
         title = "我的"
-        navigationItem.largeTitleDisplayMode = .always
-        navigationController?.navigationBar.prefersLargeTitles = true
+        navigationItem.largeTitleDisplayMode = .never
+        navigationController?.navigationBar.prefersLargeTitles = false
 
-        table.backgroundColor = Theme.background
+        table.backgroundColor = .clear
         table.separatorColor = Theme.separator
         table.dataSource = self
         table.delegate = self
         table.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
         table.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(table)
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: view.bounds.width, height: 78))
+        header.autoresizingMask = [.flexibleWidth]
+        let headerTitle = UILabel(frame: CGRect(x: 24, y: 14, width: 260, height: 38))
+        headerTitle.text = "我的"
+        headerTitle.font = .systemFont(ofSize: 31, weight: .heavy)
+        headerTitle.textColor = Theme.textPrimary
+        header.addSubview(headerTitle)
+        let headerSubtitle = UILabel(frame: CGRect(x: 24, y: 50, width: 300, height: 20))
+        headerSubtitle.text = "账号、外观与播放"
+        headerSubtitle.font = .systemFont(ofSize: 13, weight: .medium)
+        headerSubtitle.textColor = Theme.textTertiary
+        header.addSubview(headerSubtitle)
+        table.tableHeaderView = header
+
         NSLayoutConstraint.activate([
-            table.topAnchor.constraint(equalTo: view.topAnchor),
+            table.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             table.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             table.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             table.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -35,10 +50,22 @@ final class SettingsViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        let isRoot = navigationController?.viewControllers.count == 1
+        navigationController?.setNavigationBarHidden(isRoot, animated: animated)
+        table.reloadData()
         reloadAuth()
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if let header = table.tableHeaderView {
+            var frame = header.frame
+            frame.size.width = table.bounds.width
+            header.frame = frame
+        }
+    }
 
     private func reloadAuth() {
         CoreAPI.shared.authStatus { [weak self] result in
@@ -59,22 +86,23 @@ final class SettingsViewController: UIViewController {
 }
 
 extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 4 }
+    func numberOfSections(in tableView: UITableView) -> Int { 5 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
-        case 0: return modes.count
-        case 1: return 1
-        case 2: return 1
+        case 0: return 1
+        case 1: return modes.count
+        case 2, 3: return 1
         default: return 3
         }
     }
 
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
-        case 0: return "平台账号"
-        case 1: return "插件"
-        case 2: return "存储"
+        case 0: return "外观与主题"
+        case 1: return "平台账号"
+        case 2: return "插件"
+        case 3: return "存储"
         default: return "关于"
         }
     }
@@ -90,6 +118,11 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
 
         switch indexPath.section {
         case 0:
+            cell.textLabel?.text = "外观与主题"
+            cell.accessoryType = .disclosureIndicator
+            cell.accessoryView = accessoryLabel(AppearanceStore.shared.summary)
+            cell.selectionStyle = .default
+        case 1:
             let mode = modes[indexPath.row]
             cell.textLabel?.text = mode.1
             cell.detailTextLabel?.text = nil
@@ -100,18 +133,18 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             label.sizeToFit()
             cell.accessoryView = label
             cell.selectionStyle = .default
-        case 1:
+        case 2:
             cell.textLabel?.text = "插件管理"
             cell.accessoryType = .disclosureIndicator
             cell.accessoryView = accessoryLabel("市场 · 导入")
             cell.selectionStyle = .default
-        case 2:
+        case 3:
             cell.textLabel?.text = "清除封面缓存"
             cell.selectionStyle = .default
         default:
             if indexPath.row == 0 {
                 cell.textLabel?.text = "版本"
-                cell.accessoryView = accessoryLabel(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0.0")
+                cell.accessoryView = accessoryLabel(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.2")
             } else if indexPath.row == 1 {
                 cell.textLabel?.text = "聚合内核"
                 cell.accessoryView = accessoryLabel(CoreRuntime.shared.statusText)
@@ -137,15 +170,17 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         if indexPath.section == 0 {
+            navigationController?.pushViewController(AppearanceViewController(), animated: true)
+        } else if indexPath.section == 1 {
             let mode = modes[indexPath.row]
             if mode.0 == "douyin" {
                 navigationController?.pushViewController(LoginViewController(mode: mode.0), animated: true)
             } else {
                 showToast("\(mode.1) 免登录，直接看", in: view)
             }
-        } else if indexPath.section == 1 {
-            navigationController?.pushViewController(PluginListViewController(), animated: true)
         } else if indexPath.section == 2 {
+            navigationController?.pushViewController(PluginListViewController(), animated: true)
+        } else if indexPath.section == 3 {
             ImageLoader.shared.clear()
             showToast("封面缓存已清除", in: view)
         }

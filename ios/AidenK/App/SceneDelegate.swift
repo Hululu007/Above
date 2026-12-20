@@ -23,7 +23,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             switch result {
             case .success(let endpoint):
                 CoreAPI.shared.configure(endpoint)
-                let root = RootTabBarController()
+                let root = RootShellViewController()
                 root.view.alpha = 0
                 window.rootViewController = root
                 UIView.animate(withDuration: 0.35) { root.view.alpha = 1 }
@@ -35,7 +35,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                         switch result {
                         case .success(let endpoint):
                             CoreAPI.shared.configure(endpoint)
-                            window.rootViewController = RootTabBarController()
+                            window.rootViewController = RootShellViewController()
                         case .failure(let error):
                             let again = StartupFailureViewController(message: error.localizedDescription)
                             again.onRetry = failure.onRetry

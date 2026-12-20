@@ -1,0 +1,411 @@
+import UIKit
+import PhotosUI
+
+/// 设置 → 外观与主题。Presets, a photo from the library, and two sliders that
+/// dim / blur the shared background.
+final class AppearanceViewController: UIViewController {
+    private let table = UITableView(frame: .zero, style: .insetGrouped)
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        title = "外观与主题"
+
+        table.backgroundColor = .clear
+        table.separatorColor = Theme.separator
+        table.dataSource = self
+        table.delegate = self
+        table.rowHeight = UITableView.automaticDimension
+        table.estimatedRowHeight = 72
+        table.register(AppearancePreviewCell.self, forCellReuseIdentifier: AppearancePreviewCell.reuseID)
+        table.register(AppearancePresetCell.self, forCellReuseIdentifier: AppearancePresetCell.reuseID)
+        table.register(AppearanceSliderCell.self, forCellReuseIdentifier: AppearanceSliderCell.reuseID)
+        table.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(table)
+
+        NSLayoutConstraint.activate([
+            table.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            table.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            table.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            table.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        table.reloadData()
+    }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    private func pickPhoto() {
+        var config = PHPickerConfiguration(photoLibrary: .shared())
+        config.filter = .images
+        config.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: config)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+}
+
+extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
+    func numberOfSections(in tableView: UITableView) -> Int { 4 }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        switch section {
+        case 0, 1: return 1
+        case 2: return 2
+        default: return 2
+        }
+    }
+
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        switch section {
+        case 1: return "背景"
+        case 2: return "自定义图片"
+        case 3: return "调整"
+        default: return nil
+        }
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        guard section == 3 else { return nil }
+        return "背景会应用到发现、搜索、片库、资源、音乐和我的；播放器保持纯黑，避免影响画面。"
+    }
+
+    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        switch indexPath.section {
+        case 0: return 196
+        case 1: return 116
+        case 3: return 78
+        default: return 58
+        }
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        switch indexPath.section {
+        case 0:
+            let cell = tableView.dequeueReusableCell(withIdentifier: AppearancePreviewCell.reuseID, for: indexPath) as! AppearancePreviewCell
+            cell.configure()
+            return cell
+        case 1:
+            let cell = tableView.dequeueReusableCell(withIdentifier: AppearancePresetCell.reuseID, for: indexPath) as! AppearancePresetCell
+            cell.configure(selected: AppearanceStore.shared.preset) { preset in
+                AppearanceStore.shared.setPreset(preset)
+                tableView.reloadData()
+            }
+            return cell
+        case 2:
+            let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "plain")
+            cell.backgroundColor = Theme.elevated
+            cell.textLabel?.textColor = Theme.textPrimary
+            cell.detailTextLabel?.textColor = Theme.textTertiary
+            cell.accessoryType = .none
+            cell.accessoryView = nil
+            if indexPath.row == 0 {
+                cell.textLabel?.text = "从相册选择"
+                cell.detailTextLabel?.text = "JPG / PNG / HEIC"
+                cell.accessoryType = .disclosureIndicator
+                cell.selectionStyle = .default
+            } else {
+                let hasPhoto = AppearanceStore.shared.usesPhoto
+                cell.textLabel?.text = "移除自定义图片"
+                cell.detailTextLabel?.text = hasPhoto ? "恢复当前预设背景" : "当前使用预设背景"
+                cell.textLabel?.textColor = hasPhoto ? Theme.textPrimary : Theme.textTertiary
+                cell.selectionStyle = hasPhoto ? .default : .none
+            }
+            return cell
+        default:
+            let cell = tableView.dequeueReusableCell(withIdentifier: AppearanceSliderCell.reuseID, for: indexPath) as! AppearanceSliderCell
+            if indexPath.row == 0 {
+                cell.configure(title: "暗度", value: AppearanceStore.shared.dim, range: 0.08...0.82) { value in
+                    AppearanceStore.shared.setDim(value)
+                }
+            } else {
+                cell.configure(title: "模糊", value: AppearanceStore.shared.blur, range: 0...30) { value in
+                    AppearanceStore.shared.setBlur(value)
+                }
+            }
+            return cell
+        }
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        guard indexPath.section == 2 else { return }
+        if indexPath.row == 0 {
+            pickPhoto()
+        } else if AppearanceStore.shared.usesPhoto {
+            AppearanceStore.shared.removePhoto()
+            tableView.reloadData()
+        }
+    }
+}
+
+extension AppearanceViewController: PHPickerViewControllerDelegate {
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        guard let provider = results.first?.itemProvider,
+              provider.canLoadObject(ofClass: UIImage.self) else { return }
+        provider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let image = object as? UIImage {
+                    AppearanceStore.shared.setPhoto(image)
+                    self.table.reloadData()
+                } else {
+                    showToast("读不了这张图片", in: self.view)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Cells
+
+private final class AppearancePreviewCell: UITableViewCell {
+    static let reuseID = "appearance-preview"
+    private let card = UIView()
+    private let background = ThemeBackgroundView()
+    private let pill = UIView()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        backgroundColor = .clear
+        contentView.backgroundColor = .clear
+        selectionStyle = .none
+
+        card.translatesAutoresizingMaskIntoConstraints = false
+        card.layer.cornerRadius = 18
+        card.layer.cornerCurve = .continuous
+        card.clipsToBounds = true
+        contentView.addSubview(card)
+
+        background.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(background)
+
+        let title = UILabel()
+        title.text = "Above"
+        title.font = .systemFont(ofSize: 26, weight: .heavy)
+        title.textColor = .white
+        title.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(title)
+
+        let subtitle = UILabel()
+        subtitle.text = "你的背景，所有页面通用"
+        subtitle.font = .systemFont(ofSize: 11, weight: .medium)
+        subtitle.textColor = UIColor(white: 1, alpha: 0.7)
+        subtitle.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(subtitle)
+
+        pill.translatesAutoresizingMaskIntoConstraints = false
+        pill.backgroundColor = UIColor(hex: 0x1B1B1E).withAlphaComponent(0.94)
+        pill.layer.cornerRadius = 13
+        pill.layer.cornerCurve = .continuous
+        card.addSubview(pill)
+
+        let labels = ["发现", "搜索", "片库", "资源", "音乐", "我的"]
+        let stack = UIStackView(arrangedSubviews: labels.map { text in
+            let label = UILabel()
+            label.text = text
+            label.font = .systemFont(ofSize: 9, weight: .semibold)
+            label.textColor = text == "发现" ? UIColor(hex: 0xFF3B5C) : UIColor(white: 1, alpha: 0.82)
+            label.textAlignment = .center
+            return label
+        })
+        stack.axis = .horizontal
+        stack.distribution = .fillEqually
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        pill.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            card.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
+            card.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 2),
+            card.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -2),
+            card.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
+            background.topAnchor.constraint(equalTo: card.topAnchor),
+            background.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            background.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            background.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            title.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 18),
+            title.bottomAnchor.constraint(equalTo: subtitle.topAnchor, constant: -2),
+            subtitle.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+            subtitle.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -16),
+            pill.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            pill.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            pill.widthAnchor.constraint(equalToConstant: 216),
+            pill.heightAnchor.constraint(equalToConstant: 26),
+            stack.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: 6),
+            stack.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -6),
+            stack.topAnchor.constraint(equalTo: pill.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: pill.bottomAnchor)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure() {}
+}
+
+private final class PresetTile: UIControl {
+    let preset: BackgroundPreset
+    private let swatch = UIView()
+    private let gradient = CAGradientLayer()
+    private let name = UILabel()
+
+    var isChosen: Bool = false {
+        didSet {
+            swatch.layer.borderWidth = isChosen ? 2 : 1
+            swatch.layer.borderColor = (isChosen ? Theme.accent : UIColor(white: 1, alpha: 0.12)).cgColor
+            name.textColor = isChosen ? Theme.textPrimary : Theme.textTertiary
+        }
+    }
+
+    init(preset: BackgroundPreset) {
+        self.preset = preset
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+
+        swatch.translatesAutoresizingMaskIntoConstraints = false
+        swatch.layer.cornerRadius = 12
+        swatch.layer.cornerCurve = .continuous
+        swatch.clipsToBounds = true
+        gradient.startPoint = CGPoint(x: 0, y: 0)
+        gradient.endPoint = CGPoint(x: 1, y: 1)
+        gradient.colors = preset.colors.map(\.cgColor)
+        swatch.layer.addSublayer(gradient)
+        addSubview(swatch)
+
+        name.text = preset.title
+        name.font = .systemFont(ofSize: 11, weight: .medium)
+        name.textColor = Theme.textTertiary
+        name.textAlignment = .center
+        name.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(name)
+
+        NSLayoutConstraint.activate([
+            swatch.topAnchor.constraint(equalTo: topAnchor),
+            swatch.leadingAnchor.constraint(equalTo: leadingAnchor),
+            swatch.trailingAnchor.constraint(equalTo: trailingAnchor),
+            swatch.heightAnchor.constraint(equalToConstant: 54),
+            name.topAnchor.constraint(equalTo: swatch.bottomAnchor, constant: 5),
+            name.leadingAnchor.constraint(equalTo: leadingAnchor),
+            name.trailingAnchor.constraint(equalTo: trailingAnchor),
+            name.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+        isChosen = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        gradient.frame = swatch.bounds
+    }
+}
+
+private final class AppearancePresetCell: UITableViewCell {
+    static let reuseID = "appearance-presets"
+    private let stack = UIStackView()
+    private var tiles: [PresetTile] = []
+    private var onSelect: ((BackgroundPreset) -> Void)?
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        backgroundColor = .clear
+        contentView.backgroundColor = .clear
+        selectionStyle = .none
+
+        stack.axis = .horizontal
+        stack.distribution = .fillEqually
+        stack.spacing = 8
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(stack)
+
+        for preset in BackgroundPreset.allCases {
+            let tile = PresetTile(preset: preset)
+            tile.addTarget(self, action: #selector(tileTapped(_:)), for: .touchUpInside)
+            tiles.append(tile)
+            stack.addArrangedSubview(tile)
+        }
+
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 10),
+            stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure(selected: BackgroundPreset, onSelect: @escaping (BackgroundPreset) -> Void) {
+        self.onSelect = onSelect
+        for tile in tiles { tile.isChosen = tile.preset == selected }
+    }
+
+    @objc private func tileTapped(_ sender: PresetTile) {
+        onSelect?(sender.preset)
+    }
+}
+
+private final class AppearanceSliderCell: UITableViewCell {
+    static let reuseID = "appearance-slider"
+    private let titleLabel = UILabel()
+    private let valueLabel = UILabel()
+    private let slider = UISlider()
+    private var onChange: ((CGFloat) -> Void)?
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        backgroundColor = Theme.elevated
+        selectionStyle = .none
+
+        titleLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        titleLabel.textColor = Theme.textPrimary
+
+        valueLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        valueLabel.textColor = Theme.textTertiary
+        valueLabel.textAlignment = .right
+
+        slider.minimumTrackTintColor = Theme.accent
+        slider.maximumTrackTintColor = UIColor(white: 1, alpha: 0.14)
+        slider.addTarget(self, action: #selector(changed), for: .valueChanged)
+
+        let top = UIStackView(arrangedSubviews: [titleLabel, valueLabel])
+        top.axis = .horizontal
+        top.distribution = .fill
+        top.alignment = .center
+
+        let stack = UIStackView(arrangedSubviews: [top, slider])
+        stack.axis = .vertical
+        stack.spacing = 8
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 12),
+            stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure(title: String, value: CGFloat, range: ClosedRange<CGFloat>, onChange: @escaping (CGFloat) -> Void) {
+        titleLabel.text = title
+        slider.minimumValue = Float(range.lowerBound)
+        slider.maximumValue = Float(range.upperBound)
+        slider.value = Float(value)
+        valueLabel.text = String(format: "%.0f", value * (range.upperBound <= 1 ? 100 : 1)) + (range.upperBound <= 1 ? "%" : "")
+        self.onChange = onChange
+    }
+
+    @objc private func changed() {
+        let value = CGFloat(slider.value)
+        valueLabel.text = String(format: "%.0f", value * (slider.maximumValue <= 1 ? 100 : 1)) + (slider.maximumValue <= 1 ? "%" : "")
+        onChange?(value)
+    }
+}
