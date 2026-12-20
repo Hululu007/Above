@@ -1,7 +1,7 @@
 {
   "name": "Above",
-  "subtitle": "抖音 · 红果 · 人人影视聚合",
-  "description": "Above 聚合版：一个 App 看抖音、红果短剧、人人影视。内置 Go 核心，支持插件导入、插件订阅与自定义背景。",
+  "subtitle": "六个入口，聚合 11 个内置平台",
+  "description": "Above 聚合版：一个 App 看抖音、红果短剧、人人影视、哔哩哔哩、TikTok、TVBox、懂片帝、番茄小说、微信读书、喜马拉雅和小红书。内置 Go 核心，支持插件导入、插件订阅与自定义背景。",
   "iconURL": "https://raw.githubusercontent.com/Xg-ju/Above/sidestore/source/icon.png",
   "website": "https://github.com/Xg-ju/Above",
   "tintColor": "#FF3B5C",
@@ -13,12 +13,22 @@
       "name": "Above",
       "bundleIdentifier": "com.aidenk.aggregator",
       "developerName": "2004",
-      "subtitle": "六个入口，聚合抖音、红果、人人影视",
-      "localizedDescription": "Above 是「Go 核心 + UIKit 壳」的聚合影视 App。\n\n• 顶部悬浮六项导航：发现、搜索、片库、资源、音乐、我的\n• 内置抖音、红果短剧、人人影视\n• 支持从链接、文件、插件市场导入插件\n• 支持保存插件订阅索引\n• 外观与主题：五种预设、相册自定义背景、暗度与模糊调节\n\nSideStore 会自动签名安装；如果启动时提示聚合内核未启动，请先确认 SideStore 的签名与网络权限。",
+      "subtitle": "六个入口，11 个内置平台",
+      "localizedDescription": "Above 是「Go 核心 + UIKit 壳」的聚合 App。\n\n• 顶部悬浮六项导航：发现、搜索、片库、资源、音乐、我的\n• 11 个内置平台：抖音、红果短剧、人人影视、哔哩哔哩、TikTok、TVBox、懂片帝、番茄小说、微信读书、喜马拉雅、小红书\n• 每个平台按核心能力显示扫码或 Cookie 登录\n• 支持从链接、文件、插件市场导入插件，保存插件订阅索引\n• 外观与主题：五种预设、相册自定义背景、暗度与模糊调节\n\nSideStore 会自动签名安装；如果启动时提示聚合内核未启动，请先确认 SideStore 的签名与网络权限。",
       "iconURL": "https://raw.githubusercontent.com/Xg-ju/Above/sidestore/source/icon.png",
       "tintColor": "#FF3B5C",
       "category": "entertainment",
       "versions": [
+        {
+          "version": "1.0.3",
+          "buildVersion": "13",
+          "marketingVersion": "1.0.3 (13)",
+          "date": "2026-12-20T14:15:54Z",
+          "localizedDescription": "新增 8 个内置平台：哔哩哔哩、TikTok、TVBox、懂片帝、番茄小说、微信读书、喜马拉雅、小红书；登录页改为按平台能力显示扫码 / Cookie 导入，并支持退出登录。",
+          "downloadURL": "https://github.com/Xg-ju/Above/releases/download/Above-1.0.3b13-unsigned/Above-1.0.3b13-unsigned.ipa",
+          "size": 12450365,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.0.2",
           "buildVersion": "12",
@@ -51,6 +61,15 @@
     }
   ],
   "news": [
+    {
+      "title": "Above 1.0.3 已发布",
+      "identifier": "above-1.0.3",
+      "caption": "新增哔哩哔哩、TikTok、TVBox、懂片帝、番茄小说、微信读书、喜马拉雅、小红书，登录按平台能力显示。",
+      "date": "2026-12-20",
+      "tintColor": "#FF3B5C",
+      "notify": false,
+      "appID": "com.aidenk.aggregator"
+    },
     {
       "title": "Above 1.0.2 已发布",
       "identifier": "above-1.0.2",
