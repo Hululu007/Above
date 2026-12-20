@@ -256,9 +256,42 @@ final class CoreAPI {
         send(path: "/api/v1/play/progress", method: "POST", json: body) { _ in }
     }
 
+    /// Only the three bundled sites are queried: the core's `mode=all` would
+    /// also drag in every other mode it ships with.
     func search(text: String, completion: @escaping (Result<[SearchSection], Error>) -> Void) {
-        get("/api/v1/search", query: ["q": text, "mode": "all"], as: SearchReply.self) { result in
-            completion(result.map { ($0.sections ?? []).filter { ($0.items ?? []).isEmpty == false || ($0.error?.isEmpty == false) } })
+        let modes = ["douyin", "hongguo", "renren"]
+        var collected: [String: SearchSection] = [:]
+        var remaining = modes.count
+        var lastError: Error?
+
+        for mode in modes {
+            get("/api/v1/search", query: ["q": text, "mode": mode], as: SearchReply.self) { result in
+                switch result {
+                case .success(let reply):
+                    let section = reply.sections?.first { $0.source == mode } ?? reply.sections?.first
+                    if let section {
+                        collected[mode] = section
+                    } else {
+                        collected[mode] = SearchSection(source: mode, kind: nil, label: nil, items: [],
+                                                        error: nil, errorCode: nil, nextCursor: nil)
+                    }
+                case .failure(let error):
+                    lastError = error
+                    collected[mode] = SearchSection(source: mode, kind: nil, label: nil, items: [],
+                                                    error: error.localizedDescription,
+                                                    errorCode: nil, nextCursor: nil)
+                }
+                remaining -= 1
+                guard remaining == 0 else { return }
+                let sections = modes.compactMap { collected[$0] }
+                if sections.contains(where: { !($0.items ?? []).isEmpty }) {
+                    completion(.success(sections))
+                } else if let lastError, sections.allSatisfy({ ($0.error ?? "").isEmpty }) {
+                    completion(.failure(lastError))
+                } else {
+                    completion(.success(sections))
+                }
+            }
         }
     }
 
