@@ -51,20 +51,20 @@ enum Theme {
         glassDark: UIColor(white: 1, alpha: 0.16), glassLight: UIColor(white: 0, alpha: 0.10)
     )
     static let textPrimary = dynamic(
-        dark: UIColor(white: 1, alpha: 0.94),
-        light: UIColor(hex: 0x11141E, alpha: 0.94)
+        light: UIColor(hex: 0x11141E, alpha: 0.94),
+        dark: UIColor(white: 1, alpha: 0.94)
     )
     static let textSecondary = dynamic(
-        dark: UIColor(white: 1, alpha: 0.58),
-        light: UIColor(hex: 0x11141E, alpha: 0.58)
+        light: UIColor(hex: 0x11141E, alpha: 0.58),
+        dark: UIColor(white: 1, alpha: 0.58)
     )
     static let textTertiary = dynamic(
-        dark: UIColor(white: 1, alpha: 0.36),
-        light: UIColor(hex: 0x11141E, alpha: 0.40)
+        light: UIColor(hex: 0x11141E, alpha: 0.40),
+        dark: UIColor(white: 1, alpha: 0.36)
     )
     static let cardShadow = dynamic(
-        dark: UIColor.clear,
-        light: UIColor(hex: 0x0F172A, alpha: 0.09)
+        light: UIColor(hex: 0x0F172A, alpha: 0.09),
+        dark: UIColor.clear
     )
 
     static let appAccent = UIColor { _ in
