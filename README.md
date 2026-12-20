@@ -1,5 +1,7 @@
 # Above · 聚合版
 
+当前版本：**1.0.1**（未签名 IPA 由 GitHub Actions 构建）。仓库：<https://github.com/Xg-ju/Above>
+
 一个 App 看三个平台：**抖音 · 红果短剧 · 人人影视**。
 
 架构是 **Go 核心 + UIKit 壳**：
