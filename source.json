@@ -21,12 +21,12 @@
       "versions": [
         {
           "version": "1.0.4",
-          "buildVersion": "15",
-          "marketingVersion": "1.0.4 (15)",
-          "date": "2026-12-20T14:37:30Z",
+          "buildVersion": "16",
+          "marketingVersion": "1.0.4 (16)",
+          "date": "2026-12-20T14:42:30Z",
           "localizedDescription": "新增快手、看剧AI、微博、豆瓣；导航栏上限改为 5 项并新增自定义导航内容开关与排序；外观与主题支持跟随系统 / 浅色 / 深色和自定义字体；插件导入支持 i短剧 .idjplugin。",
-          "downloadURL": "https://github.com/Xg-ju/Above/releases/download/Above-1.0.4b15-unsigned/Above-1.0.4b15-unsigned.ipa",
-          "size": 12514947,
+          "downloadURL": "https://github.com/Xg-ju/Above/releases/download/Above-1.0.4b16-unsigned/Above-1.0.4b16-unsigned.ipa",
+          "size": 12514740,
           "minOSVersion": "17.0"
         },
         {
