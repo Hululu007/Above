@@ -45,7 +45,7 @@ final class ShortFeedViewController: UIViewController {
         view.clipsToBounds = true
 
         playerLayer.player = player
-        playerLayer.videoGravity = .resizeAspect
+        playerLayer.videoGravity = .resizeAspectFill
         playerLayer.backgroundColor = UIColor.black.cgColor
         view.layer.addSublayer(playerLayer)
         player.actionAtItemEnd = .pause
@@ -163,6 +163,9 @@ final class ShortFeedViewController: UIViewController {
         errorLabel.isHidden = true
         pauseButton.isHidden = true
         player.pause()
+        if let old = session?.sessionId, !old.isEmpty {
+            CoreAPI.shared.closePlay(id: old)
+        }
         player.replaceCurrentItem(with: nil)
         itemObservation?.invalidate()
 
@@ -190,7 +193,7 @@ final class ShortFeedViewController: UIViewController {
                             case .readyToPlay:
                                 self.spinner.stopAnimating()
                                 self.spinner.isHidden = true
-                                self.playerLayer.videoGravity = .resizeAspect
+                                self.playerLayer.videoGravity = .resizeAspectFill
                                 self.player.play()
                                 self.pauseButton.isHidden = true
                                 self.setActiveCell(index, active: true)
