@@ -164,13 +164,14 @@ final class CoreRuntime {
         return APIError(message: "内核健康检查超时")
     }
 
+    /// The core rejects any dataDir that is not the app's Application Support
+    /// root (`os.UserConfigDir()`): it keeps the Douyin profile and cookies
+    /// beside hub.json there. Passing a subdirectory makes startup fail.
     private static func directories() throws -> (data: String, cache: String) {
         let manager = FileManager.default
         let support = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("Above", isDirectory: true)
-        try manager.createDirectory(at: support, withIntermediateDirectories: true)
         let cache = try manager.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("AboveCore", isDirectory: true)
+        try manager.createDirectory(at: support, withIntermediateDirectories: true)
         try manager.createDirectory(at: cache, withIntermediateDirectories: true)
         return (support.path, cache.path)
     }
