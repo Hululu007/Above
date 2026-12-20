@@ -6,9 +6,9 @@ enum AppRouter {
 }
 
 /// Root container: one shared background, a hidden system tab bar, six
-/// navigation stacks and the floating top pill. The pill shows at most five
-/// of the six destinations; the full set stays alive so hidden pages can still
-/// be opened from the menu.
+/// navigation stacks and the floating top pill. Any number of destinations can
+/// be pinned; the full set stays alive so hidden pages can still be opened from
+/// the resource menu.
 final class RootShellViewController: UIViewController {
     private let background = ThemeBackgroundView()
     private let tabs = UITabBarController()
@@ -82,6 +82,12 @@ final class RootShellViewController: UIViewController {
             sub.backgroundColor = .clear
             sub.isOpaque = false
             sub.layer.backgroundColor = UIColor.clear.cgColor
+        }
+        tabs.tabBar.isHidden = true
+        tabs.tabBar.alpha = 0
+        tabs.tabBar.isUserInteractionEnabled = false
+        if tabs.tabBar.superview != nil {
+            tabs.tabBar.removeFromSuperview()
         }
         tabs.view.sendSubviewToBack(background)
         clearNavigationContainerBackgrounds()
@@ -158,7 +164,7 @@ final class RootShellViewController: UIViewController {
         navBar.menu = makeMenu()
         view.addSubview(navBar)
 
-        let width = min(392, CGFloat(88 + items.count * 62))
+        let width = min(460, CGFloat(88 + items.count * 62))
         let preferredWidth = navBar.widthAnchor.constraint(equalToConstant: width)
         preferredWidth.priority = .defaultHigh
 
@@ -166,7 +172,7 @@ final class RootShellViewController: UIViewController {
             navBar.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             navBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 2),
             navBar.heightAnchor.constraint(equalToConstant: 52),
-            navBar.widthAnchor.constraint(lessThanOrEqualToConstant: 392),
+            navBar.widthAnchor.constraint(lessThanOrEqualToConstant: 460),
             navBar.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 12),
             navBar.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -12),
             preferredWidth
@@ -209,12 +215,19 @@ final class RootShellViewController: UIViewController {
         let isRoot = navs[index].viewControllers.count == 1
         navBar?.isHidden = !isRoot
         navs[index].setNavigationBarHidden(isRoot, animated: false)
+        tabs.tabBar.isHidden = true
     }
 
     @objc private func navPreferencesChanged() {
-        let current = tabs.selectedIndex
+        let visible = NavPreferences.shared.visibleItems
+        let current = max(0, tabs.selectedIndex)
+        // If the current page was just removed from the pill, land on the first
+        // visible destination instead of leaving the pill with no active chip.
+        let target = visible.contains(where: { $0.pageIndex == current })
+            ? current
+            : (visible.first?.pageIndex ?? 0)
         buildNavBar()
-        select(current >= 0 ? current : 0)
+        select(target)
     }
 
     @objc private func appearanceChanged() {

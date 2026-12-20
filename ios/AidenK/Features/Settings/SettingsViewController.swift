@@ -16,6 +16,8 @@ final class SettingsViewController: UIViewController {
         navigationController?.navigationBar.prefersLargeTitles = false
 
         table.backgroundColor = .clear
+        table.isOpaque = false
+        table.backgroundView = nil
         table.separatorColor = Theme.separator
         table.dataSource = self
         table.delegate = self
@@ -116,9 +118,14 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
         cell.backgroundColor = Theme.elevated
+        cell.isOpaque = false
+        cell.contentView.isOpaque = false
+        cell.contentView.backgroundColor = .clear
         cell.textLabel?.font = Theme.font(ofSize: 15, weight: .medium)
+        cell.textLabel?.textAlignment = .left
         cell.textLabel?.textColor = Theme.textPrimary
         cell.detailTextLabel?.font = Theme.font(ofSize: 12)
+        cell.detailTextLabel?.textAlignment = .left
         cell.detailTextLabel?.textColor = Theme.textTertiary
         cell.accessoryView = nil
         cell.accessoryType = .none

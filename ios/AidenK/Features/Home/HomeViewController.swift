@@ -173,6 +173,8 @@ final class HomeViewController: UIViewController {
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.showsVerticalScrollIndicator = false
+        collectionView.delaysContentTouches = false
+        collectionView.allowsSelection = true
         collectionView.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 32, right: 0)
         collectionView.register(PosterCell.self, forCellWithReuseIdentifier: PosterCell.reuseID)
         collectionView.register(HeroCell.self, forCellWithReuseIdentifier: HeroCell.reuseID)
@@ -626,7 +628,9 @@ extension HomeViewController: UICollectionViewDataSource, UICollectionViewDelega
                 openDetail(mode: card.source, card: card)
             }
         case .notice:
-            break
+            if let cell = collectionView.cellForItem(at: indexPath) as? NoticeCell {
+                cell.performAction()
+            }
         }
     }
 
@@ -697,4 +701,6 @@ final class NoticeCell: UICollectionViewCell {
     }
 
     @objc private func tapped() { action?() }
+
+    func performAction() { action?() }
 }

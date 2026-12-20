@@ -27,7 +27,8 @@ final class WebPlatformViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
+        view.backgroundColor = .clear
+        view.isOpaque = false
         overrideUserInterfaceStyle = .unspecified
 
         titleLabel.text = title

@@ -25,13 +25,12 @@ enum NavCatalog {
     }
 }
 
-/// Navigation visibility and ordering. Six pages stay alive in the shell; at
-/// most five may be pinned to the pill. The sixth is still reachable from the
-/// resource menu / settings, it just is not a top-level chip.
+/// Navigation visibility and ordering. All six pages stay alive in the shell;
+/// the user may pin any number of them (the pill scrolls only when space runs
+/// out on a narrow phone).
 final class NavPreferences {
     static let shared = NavPreferences()
     static let changed = Notification.Name("Above.navPreferencesChanged")
-    static let maxVisible = 5
 
     private enum Keys {
         static let custom = "Above.nav.customEnabled"
@@ -46,7 +45,7 @@ final class NavPreferences {
         visibleIDs.compactMap { NavCatalog.item($0) }
     }
 
-    var canSelectMore: Bool { visibleIDs.count < Self.maxVisible }
+    var canSelectMore: Bool { visibleIDs.count < NavCatalog.all.count }
 
     private init() {
         customEnabled = defaults.bool(forKey: Keys.custom)
@@ -65,7 +64,8 @@ final class NavPreferences {
     }
 
     /// Adds or removes one destination. Removing the last visible item is
-    /// refused so the pill can never become an empty bar.
+    /// refused so the pill can never become an empty bar; there is no upper
+    /// limit now that the pill can size itself for all six destinations.
     @discardableResult
     func toggle(_ id: String) -> Bool {
         guard customEnabled, NavCatalog.item(id) != nil else { return false }
@@ -73,7 +73,6 @@ final class NavPreferences {
             guard visibleIDs.count > 1 else { return false }
             visibleIDs.remove(at: index)
         } else {
-            guard visibleIDs.count < Self.maxVisible else { return false }
             visibleIDs.append(id)
         }
         persist()
@@ -117,7 +116,6 @@ final class NavPreferences {
         for id in ids where NavCatalog.item(id) != nil && !seen.contains(id) {
             seen.insert(id)
             out.append(id)
-            if out.count == maxVisible { break }
         }
         if out.isEmpty { out = NavCatalog.defaultIDs }
         return out

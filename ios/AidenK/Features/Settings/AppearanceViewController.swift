@@ -10,6 +10,8 @@ final class AppearanceViewController: UIViewController {
     private let content = UIStackView()
     private let preview = AppearancePreviewCard()
     private let modeControl = UISegmentedControl(items: AppearanceMode.allCases.map(\.title))
+    private let accentWell = UIColorWell()
+    private let accentResetRow = AppearanceRow(title: "恢复默认强调色")
     private let navSwitch = UISwitch()
     private let navSummary = UILabel()
     private let visualThemeRow = UIStackView()
@@ -54,6 +56,7 @@ final class AppearanceViewController: UIViewController {
         buildPreview()
         buildVisualTheme()
         buildMode()
+        buildAccent()
         buildNavigation()
         buildBackground()
         buildCustomImage()
@@ -125,6 +128,30 @@ final class AppearanceViewController: UIViewController {
         content.addArrangedSubview(section("颜色模式", card, footer: "跟随系统会随 iOS 深色模式切换；播放器始终保持纯黑。"))
     }
 
+    private func buildAccent() {
+        accentWell.supportsAlpha = false
+        accentWell.selectedColor = AppearanceStore.shared.customAccent ?? Theme.accent
+        accentWell.addTarget(self, action: #selector(accentChanged), for: .valueChanged)
+        accentWell.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            accentWell.widthAnchor.constraint(equalToConstant: 34),
+            accentWell.heightAnchor.constraint(equalToConstant: 34)
+        ])
+
+        let pickRow = AppearanceRow(title: "自定义强调色")
+        pickRow.addAccessory(accentWell)
+        accentResetRow.onTap = { [weak self] in
+            AppearanceStore.shared.setAccent(nil)
+            self?.refreshAll()
+        }
+
+        let card = AppearanceCard()
+        card.addArrangedSubview(pickRow)
+        card.addSeparator()
+        card.addArrangedSubview(accentResetRow)
+        content.addArrangedSubview(section("强调色", card, footer: "强调色会应用到按钮、选中态、滑块与导航高亮；不改变各平台自身的品牌色。"))
+    }
+
     private func buildNavigation() {
         navSwitch.onTintColor = Theme.accent
         navSwitch.addTarget(self, action: #selector(navToggleChanged(_:)), for: .valueChanged)
@@ -137,7 +164,7 @@ final class AppearanceViewController: UIViewController {
         navSummary.textColor = Theme.textTertiary
         navSummary.textAlignment = .right
         navSummary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let editRow = AppearanceRow(title: "显示内容与顺序", subtitle: "拖动排序 · 最多 5 个")
+        let editRow = AppearanceRow(title: "显示内容与顺序", subtitle: "拖动排序 · 可自由增减")
         editRow.addAccessory(navSummary)
         editRow.onTap = { [weak self] in self?.presentNavigation() }
 
@@ -145,7 +172,7 @@ final class AppearanceViewController: UIViewController {
         card.addArrangedSubview(switchRow)
         card.addSeparator()
         card.addArrangedSubview(editRow)
-        content.addArrangedSubview(section("导航栏", card, footer: "已合并显示内容与顺序，修改会立即应用到顶部胶囊。"))
+        content.addArrangedSubview(section("导航栏", card, footer: "已合并显示内容与顺序；不再限制可显示的数量，修改会立即应用到顶部胶囊。"))
     }
 
     private func buildBackground() {
@@ -229,6 +256,7 @@ final class AppearanceViewController: UIViewController {
 
         let header = UILabel()
         header.text = title
+        header.textAlignment = .left
         header.font = Theme.font(ofSize: 12, weight: .semibold)
         header.textColor = Theme.textTertiary
         wrap.addArrangedSubview(header)
@@ -270,6 +298,12 @@ final class AppearanceViewController: UIViewController {
         refreshAll()
     }
 
+    @objc private func accentChanged() {
+        guard let color = accentWell.selectedColor else { return }
+        AppearanceStore.shared.setAccent(color)
+        refreshAll()
+    }
+
     private func presentNavigation() {
         navigationController?.pushViewController(NavigationViewController(), animated: true)
     }
@@ -281,6 +315,7 @@ final class AppearanceViewController: UIViewController {
         navSwitch.isOn = NavPreferences.shared.customEnabled
         refreshNavigation()
         refreshVisualTheme()
+        refreshAccent()
         refreshBackgroundTiles()
         refreshCardStyles()
         dimRow.value = AppearanceStore.shared.dim
@@ -306,6 +341,12 @@ final class AppearanceViewController: UIViewController {
         for card in visualThemeCards {
             card.isChosen = card.theme == AppearanceStore.shared.visualTheme
         }
+    }
+
+    private func refreshAccent() {
+        accentWell.selectedColor = AppearanceStore.shared.customAccent ?? Theme.accent
+        accentResetRow.isEnabled = AppearanceStore.shared.customAccent != nil
+        accentResetRow.alpha = AppearanceStore.shared.customAccent != nil ? 1 : 0.45
     }
 
     private func refreshCardStyles() {
@@ -478,9 +519,11 @@ private class AppearanceRow: UIControl {
     init(title: String, subtitle: String? = nil) {
         super.init(frame: .zero)
         titleLabel.text = title
+        titleLabel.textAlignment = .left
         titleLabel.font = Theme.font(ofSize: 15, weight: .medium)
         titleLabel.textColor = Theme.textPrimary
         subtitleLabel.text = subtitle
+        subtitleLabel.textAlignment = .left
         subtitleLabel.font = Theme.font(ofSize: 11)
         subtitleLabel.textColor = Theme.textTertiary
         subtitleLabel.isHidden = subtitle == nil
@@ -727,7 +770,7 @@ private final class AppearancePresetTile: UIControl {
         swatch.layer.addSublayer(gradient)
         addSubview(swatch)
 
-        name.text = preset.title
+        name.text = preset.title(for: traitCollection.userInterfaceStyle)
         name.font = Theme.font(ofSize: 10, weight: .medium)
         name.textColor = Theme.textTertiary
         name.textAlignment = .center
@@ -759,11 +802,19 @@ private final class AppearancePresetTile: UIControl {
         super.traitCollectionDidChange(previousTraitCollection)
         updateGradient()
         updateStyle()
+        name.text = preset.title(for: traitCollection.userInterfaceStyle)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        name.text = preset.title(for: traitCollection.userInterfaceStyle)
+        updateGradient()
     }
 
     private func updateStyle() {
         swatch.layer.borderWidth = isChosen ? 2 : 1
-        swatch.layer.borderColor = (isChosen ? Theme.accent : Theme.separator).cgColor
+        swatch.layer.borderColor = (isChosen ? Theme.accent : Theme.separator)
+            .resolvedColor(with: traitCollection).cgColor
         name.textColor = isChosen ? Theme.textPrimary : Theme.textTertiary
     }
 
@@ -789,14 +840,14 @@ private final class AppearancePreviewCard: UIView {
         let mark = UILabel()
         mark.text = "Above"
         mark.font = Theme.font(ofSize: 29, weight: .heavy)
-        mark.textColor = .white
+        mark.textColor = Theme.textPrimary
         mark.translatesAutoresizingMaskIntoConstraints = false
         addSubview(mark)
 
         let caption = UILabel()
         caption.text = "你的背景，所有页面通用"
         caption.font = Theme.font(ofSize: 11, weight: .medium)
-        caption.textColor = UIColor(white: 1, alpha: 0.72)
+        caption.textColor = Theme.textSecondary
         caption.translatesAutoresizingMaskIntoConstraints = false
         addSubview(caption)
 
@@ -844,7 +895,7 @@ private final class AppearancePreviewCard: UIView {
             let label = UILabel()
             label.text = item.title
             label.font = Theme.font(ofSize: 9, weight: .semibold)
-            label.textColor = index == 0 ? UIColor(hex: 0xFF3B5C) : UIColor(white: 1, alpha: 0.84)
+            label.textColor = index == 0 ? Theme.accent : UIColor(white: 1, alpha: 0.84)
             label.textAlignment = .center
             navStack.addArrangedSubview(label)
         }

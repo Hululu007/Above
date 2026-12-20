@@ -10,7 +10,8 @@ final class SubscriptionViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
+        view.backgroundColor = .clear
+        view.isOpaque = false
         title = "插件订阅"
         navigationItem.largeTitleDisplayMode = .never
 
@@ -144,9 +145,14 @@ extension SubscriptionViewController: UITableViewDataSource, UITableViewDelegate
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "subscription")
         cell.backgroundColor = Theme.elevated
+        cell.isOpaque = false
+        cell.contentView.isOpaque = false
+        cell.contentView.backgroundColor = .clear
         cell.textLabel?.font = Theme.font(ofSize: 15, weight: .medium)
+        cell.textLabel?.textAlignment = .left
         cell.textLabel?.textColor = Theme.textPrimary
         cell.detailTextLabel?.font = Theme.font(ofSize: 12)
+        cell.detailTextLabel?.textAlignment = .left
         cell.detailTextLabel?.textColor = Theme.textTertiary
         cell.detailTextLabel?.numberOfLines = 2
         cell.selectionStyle = .none

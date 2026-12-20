@@ -55,6 +55,8 @@ final class PluginListViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
 
         table.backgroundColor = .clear
+        table.isOpaque = false
+        table.backgroundView = nil
         table.separatorColor = Theme.separator
         table.dataSource = self
         table.delegate = self
@@ -318,9 +320,14 @@ extension PluginListViewController: UITableViewDataSource, UITableViewDelegate {
         let cell = tableView.dequeueReusableCell(withIdentifier: "plugin")
             ?? UITableViewCell(style: .subtitle, reuseIdentifier: "plugin")
         cell.backgroundColor = Theme.elevated
+        cell.isOpaque = false
+        cell.contentView.isOpaque = false
+        cell.contentView.backgroundColor = .clear
         cell.textLabel?.font = Theme.font(ofSize: 15, weight: .medium)
+        cell.textLabel?.textAlignment = .left
         cell.textLabel?.textColor = Theme.textPrimary
         cell.detailTextLabel?.font = Theme.font(ofSize: 12)
+        cell.detailTextLabel?.textAlignment = .left
         cell.detailTextLabel?.textColor = Theme.textTertiary
         cell.detailTextLabel?.numberOfLines = 2
         cell.accessoryView = nil

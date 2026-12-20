@@ -62,7 +62,20 @@ enum BackgroundPreset: String, CaseIterable {
     case ember
     case black
 
-    var title: String {
+    var title: String { title(for: .dark) }
+
+    /// Light presets are not "deep space" or "pure black" any more; use names
+    /// that describe the actual light artwork so the picker and summary agree.
+    func title(for style: UIUserInterfaceStyle) -> String {
+        if style == .light {
+            switch self {
+            case .deepSpace: return "晨雾"
+            case .midnight: return "天光蓝"
+            case .dusk: return "霞光紫"
+            case .ember: return "暖沙"
+            case .black: return "纯白"
+            }
+        }
         switch self {
         case .deepSpace: return "深空"
         case .midnight: return "午夜蓝"
@@ -116,6 +129,7 @@ final class AppearanceStore {
         static let dim = "Above.appearance.dim"
         static let blur = "Above.appearance.blur"
         static let visualTheme = "Above.appearance.visualTheme"
+        static let accent = "Above.appearance.accent"
     }
 
     private let defaults = UserDefaults.standard
@@ -124,13 +138,14 @@ final class AppearanceStore {
     private(set) var preset: BackgroundPreset
     private(set) var mode: AppearanceMode
     private(set) var visualTheme: AppVisualTheme
+    private(set) var customAccent: UIColor?
     private(set) var photo: UIImage?
     private(set) var dim: CGFloat
     private(set) var blur: CGFloat
 
     var usesPhoto: Bool { photo != nil }
     var summary: String {
-        let background = photo != nil ? "自定义图片" : preset.title
+        let background = photo != nil ? "自定义图片" : preset.title(for: UITraitCollection.current.userInterfaceStyle)
         return "\(visualTheme.title) · \(mode.title) · \(background)"
     }
 
@@ -141,6 +156,7 @@ final class AppearanceStore {
         mode = AppearanceMode(rawValue: modeRaw) ?? .dark
         let visualRaw = defaults.string(forKey: Keys.visualTheme) ?? AppVisualTheme.obsidian.rawValue
         visualTheme = AppVisualTheme(rawValue: visualRaw) ?? .obsidian
+        customAccent = (defaults.string(forKey: Keys.accent)).flatMap(UIColor.fromHexString)
         let storedDim = defaults.object(forKey: Keys.dim) as? Double
         let storedBlur = defaults.object(forKey: Keys.blur) as? Double
         dim = CGFloat(storedDim ?? 0.30)
@@ -167,6 +183,16 @@ final class AppearanceStore {
         guard visualTheme != value else { return }
         visualTheme = value
         defaults.set(value.rawValue, forKey: Keys.visualTheme)
+        notify()
+    }
+
+    func setAccent(_ value: UIColor?) {
+        customAccent = value
+        if let value {
+            defaults.set(value.aboveHexString, forKey: Keys.accent)
+        } else {
+            defaults.removeObject(forKey: Keys.accent)
+        }
         notify()
     }
 
@@ -200,6 +226,7 @@ final class AppearanceStore {
         preset = .deepSpace
         mode = .dark
         visualTheme = .obsidian
+        customAccent = nil
         photo = nil
         dim = 0.30
         blur = 0
@@ -207,6 +234,7 @@ final class AppearanceStore {
         defaults.set(preset.rawValue, forKey: Keys.preset)
         defaults.set(mode.rawValue, forKey: Keys.mode)
         defaults.set(visualTheme.rawValue, forKey: Keys.visualTheme)
+        defaults.removeObject(forKey: Keys.accent)
         defaults.set(0.30, forKey: Keys.dim)
         defaults.set(0, forKey: Keys.blur)
         notify()

@@ -1,6 +1,6 @@
 import UIKit
 
-/// The floating pill at the top of every page. It owns up to five primary
+/// The floating pill at the top of every page. It owns the primary
 /// destinations and the leading resource menu.
 final class FloatingNavBar: UIView {
     var onSelect: ((Int) -> Void)?
@@ -15,6 +15,7 @@ final class FloatingNavBar: UIView {
     private let stack = UIStackView()
     private var buttons: [UIButton] = []
     private var pageIndexes: [Int] = []
+    private var selectedPage: Int?
 
     init(items: [NavItem]) {
         super.init(frame: .zero)
@@ -86,14 +87,8 @@ final class FloatingNavBar: UIView {
     }
 
     func setSelected(_ pageIndex: Int, animated: Bool) {
-        guard pageIndexes.contains(pageIndex) else {
-            for button in buttons {
-                button.backgroundColor = .clear
-                button.setTitleColor(Theme.navText, for: .normal)
-            }
-            return
-        }
-        applySelection(animated: animated, selectedPage: pageIndex)
+        selectedPage = pageIndex
+        applySelection(animated: animated)
     }
 
     /// Called when 曜石手绘 / 液态玻璃 changes. Colors are dynamic, but the
@@ -108,11 +103,10 @@ final class FloatingNavBar: UIView {
         applySelection(animated: false)
     }
 
-    private func applySelection(animated: Bool, selectedPage: Int? = nil) {
-        let target = selectedPage ?? currentSelectedPage
+    private func applySelection(animated: Bool) {
         let changes = {
             for (i, button) in self.buttons.enumerated() {
-                let active = self.pageIndexes[safe: i] == target
+                let active = self.pageIndexes[safe: i] == self.selectedPage
                 button.backgroundColor = active ? Theme.navSelectedBackground : .clear
                 button.setTitleColor(active ? Theme.navSelectedText : Theme.navText, for: .normal)
             }
@@ -122,13 +116,6 @@ final class FloatingNavBar: UIView {
         } else {
             changes()
         }
-    }
-
-    private var currentSelectedPage: Int {
-        for (i, button) in buttons.enumerated() where button.backgroundColor != .clear {
-            return pageIndexes[safe: i] ?? 0
-        }
-        return pageIndexes.first ?? 0
     }
 
     @objc private func tapped(_ sender: UIButton) {

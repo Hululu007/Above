@@ -21,6 +21,8 @@ final class NavigationViewController: UIViewController {
 
         table.backgroundColor = .clear
         table.isOpaque = false
+        table.backgroundView = nil
+        table.isOpaque = false
         table.separatorColor = Theme.separator
         table.dataSource = self
         table.delegate = self
@@ -59,6 +61,14 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
         }
     }
 
+    func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
+        if let header = view as? UITableViewHeaderFooterView {
+            header.textLabel?.textAlignment = .left
+            header.textLabel?.font = Theme.font(ofSize: 12, weight: .semibold)
+            header.textLabel?.textColor = Theme.textTertiary
+        }
+    }
+
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
         case 1: return "显示内容与顺序"
@@ -72,9 +82,9 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
         case 0:
             return "关闭后固定使用默认的「发现、搜索、片库、资源、我的」。"
         case 1:
-            return "最多 5 个。按住右侧把手拖动即可调整顺序，点按可移出导航栏。"
+            return "可自由增减；按住右侧把手拖动即可调整顺序，点按可移出导航栏。"
         case 2:
-            return hidden.isEmpty ? nil : "点按加入导航栏；已满 5 个时需要先移出一个。"
+            return hidden.isEmpty ? nil : "点按即可加入导航栏，不再限制数量。"
         default:
             return nil
         }
@@ -83,8 +93,12 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
         cell.backgroundColor = Theme.elevated
+        cell.contentView.backgroundColor = .clear
         cell.textLabel?.font = Theme.font(ofSize: 15, weight: .medium)
         cell.textLabel?.textColor = Theme.textPrimary
+        cell.textLabel?.textAlignment = .left
+        cell.indentationLevel = 0
+        cell.indentationWidth = 0
         cell.detailTextLabel?.font = Theme.font(ofSize: 12)
         cell.detailTextLabel?.textColor = Theme.textTertiary
         cell.accessoryView = nil
@@ -165,7 +179,7 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
             }
             let item = hidden[indexPath.row]
             if !prefs.toggle(item.id) {
-                showToast("最多只能放 5 个", in: view)
+                showToast("至少保留一个导航项", in: view)
             }
             table.reloadData()
         case 3:

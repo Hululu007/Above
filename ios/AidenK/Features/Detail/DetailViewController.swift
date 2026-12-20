@@ -36,7 +36,9 @@ final class DetailViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.layer.backgroundColor = UIColor.clear.cgColor
         title = Theme.shortName(for: mode)
         navigationItem.largeTitleDisplayMode = .never
 

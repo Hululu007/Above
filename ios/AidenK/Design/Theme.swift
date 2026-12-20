@@ -30,13 +30,16 @@ enum Theme {
         dark: UIColor(hex: 0x08080B), light: UIColor(hex: 0xF4F4F7),
         glassDark: UIColor(hex: 0x081210), glassLight: UIColor(hex: 0xF1F7F3)
     )
+    // Surfaces stay translucent in both skins. The background must remain
+    // visible through cards; opaque black/white cards made the chosen artwork
+    // look broken and also made the light mode read as a flat white sheet.
     static let elevated = skinDynamic(
-        dark: UIColor(hex: 0x121217), light: UIColor(hex: 0xFFFFFF),
-        glassDark: UIColor(white: 1, alpha: 0.075), glassLight: UIColor(white: 1, alpha: 0.66)
+        dark: UIColor(hex: 0x121217, alpha: 0.78), light: UIColor(white: 1, alpha: 0.72),
+        glassDark: UIColor(white: 1, alpha: 0.075), glassLight: UIColor(white: 1, alpha: 0.58)
     )
     static let card = skinDynamic(
-        dark: UIColor(hex: 0x1A1A21), light: UIColor(hex: 0xFFFFFF),
-        glassDark: UIColor(white: 1, alpha: 0.095), glassLight: UIColor(white: 1, alpha: 0.72)
+        dark: UIColor(hex: 0x1A1A21, alpha: 0.84), light: UIColor(white: 1, alpha: 0.84),
+        glassDark: UIColor(white: 1, alpha: 0.095), glassLight: UIColor(white: 1, alpha: 0.68)
     )
     static let chip = skinDynamic(
         dark: UIColor(hex: 0x22222B), light: UIColor(hex: 0xEBEBF0),
@@ -50,7 +53,8 @@ enum Theme {
     static let textSecondary = dynamic(dark: UIColor(white: 1, alpha: 0.64), light: UIColor(hex: 0x5A5A64))
     static let textTertiary = dynamic(dark: UIColor(white: 1, alpha: 0.42), light: UIColor(hex: 0x8C8C96))
     static let accent = UIColor { _ in
-        AppearanceStore.shared.visualTheme.isGlass
+        if let custom = AppearanceStore.shared.customAccent { return custom }
+        return AppearanceStore.shared.visualTheme.isGlass
             ? UIColor(hex: 0xB6F36B)
             : UIColor(hex: 0xFF3B5C)
     }
@@ -69,11 +73,22 @@ enum Theme {
     )
     static let navText = dynamic(dark: UIColor(white: 1, alpha: 0.90),
                                  light: UIColor(hex: 0x2B2B31))
-    static let navSelectedBackground = skinDynamic(
-        dark: UIColor(hex: 0x3A0D12), light: UIColor(hex: 0xFFE4E9),
-        glassDark: UIColor(hex: 0xB6F36B, alpha: 0.22), glassLight: UIColor(hex: 0x6B8B25, alpha: 0.16)
-    )
+    static let navSelectedBackground = UIColor { traits in
+        if let custom = AppearanceStore.shared.customAccent {
+            return custom.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.20 : 0.16)
+        }
+        let glass = AppearanceStore.shared.visualTheme.isGlass
+        if glass {
+            return traits.userInterfaceStyle == .dark
+                ? UIColor(hex: 0xB6F36B, alpha: 0.22)
+                : UIColor(hex: 0x6B8B25, alpha: 0.16)
+        }
+        return traits.userInterfaceStyle == .dark
+            ? UIColor(hex: 0x3A0D12)
+            : UIColor(hex: 0xFFE4E9)
+    }
     static let navSelectedText = UIColor { traits in
+        if let custom = AppearanceStore.shared.customAccent { return custom }
         if AppearanceStore.shared.visualTheme.isGlass {
             return traits.userInterfaceStyle == .dark
                 ? UIColor(hex: 0xC9FF7A)
@@ -191,6 +206,23 @@ extension UIColor {
             blue: CGFloat(hex & 0xFF) / 255,
             alpha: alpha
         )
+    }
+
+    /// `#RRGGBB` persistence for the custom accent colour. Dynamic colours are
+    /// resolved against the current trait collection before serialising.
+    var aboveHexString: String {
+        let resolved = resolvedColor(with: UITraitCollection.current)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard resolved.getRed(&r, green: &g, blue: &b, alpha: &a) else { return "#FF3B5C" }
+        return String(format: "#%02X%02X%02X",
+                      Int(round(r * 255)), Int(round(g * 255)), Int(round(b * 255)))
+    }
+
+    static func fromHexString(_ string: String) -> UIColor? {
+        var raw = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.hasPrefix("#") { raw.removeFirst() }
+        guard raw.count == 6, let value = Int(raw, radix: 16) else { return nil }
+        return UIColor(hex: value)
     }
 }
 

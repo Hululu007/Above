@@ -112,6 +112,8 @@ final class SearchViewController: UIViewController {
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.showsVerticalScrollIndicator = false
+        collectionView.delaysContentTouches = false
+        collectionView.allowsSelection = true
         collectionView.keyboardDismissMode = .onDrag
         collectionView.register(PosterCell.self, forCellWithReuseIdentifier: PosterCell.reuseID)
         collectionView.register(NoticeCell.self, forCellWithReuseIdentifier: NoticeCell.reuseID)

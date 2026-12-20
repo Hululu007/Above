@@ -38,7 +38,8 @@ final class LoginViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
+        view.backgroundColor = .clear
+        view.isOpaque = false
         title = "\(platformName) 登录"
         navigationItem.largeTitleDisplayMode = .never
 
