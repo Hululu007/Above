@@ -11,6 +11,7 @@ final class SubscriptionViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.background
+        overrideUserInterfaceStyle = .dark
         title = "插件订阅"
         navigationItem.largeTitleDisplayMode = .never
 

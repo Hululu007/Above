@@ -222,6 +222,7 @@ final class PluginListViewController: UIViewController {
         let controller = SubscriptionViewController()
         let nav = UINavigationController(rootViewController: controller)
         nav.modalPresentationStyle = .formSheet
+        nav.overrideUserInterfaceStyle = .dark
         present(nav, animated: true)
     }
 

@@ -18,6 +18,7 @@ final class RootShellViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.background
+        overrideUserInterfaceStyle = .dark
 
         background.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(background)
@@ -144,6 +145,7 @@ final class RootShellViewController: UIViewController {
         let controller = SubscriptionViewController()
         let nav = UINavigationController(rootViewController: controller)
         nav.modalPresentationStyle = .formSheet
+        nav.overrideUserInterfaceStyle = .dark
         configure(nav.navigationBar)
         present(nav, animated: true)
     }
