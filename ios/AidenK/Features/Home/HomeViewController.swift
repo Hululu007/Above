@@ -54,7 +54,7 @@ final class HomeViewController: UIViewController {
         spinner.color = Theme.textSecondary
         spinner.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(spinner)
-        emptyLabel.font = .systemFont(ofSize: 13)
+        emptyLabel.font = Theme.font(ofSize: 13)
         emptyLabel.textColor = Theme.textTertiary
         emptyLabel.numberOfLines = 0
         emptyLabel.textAlignment = .center
@@ -100,7 +100,7 @@ final class HomeViewController: UIViewController {
             selectedPlatformId = nil
         }
         refreshPlatformBar()
-        for platform in platforms {
+        for platform in platforms where !platform.isWeb {
             if channelsByMode[platform.id] == nil {
                 loadChannels(for: platform)
             }
@@ -120,7 +120,7 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 
     // MARK: - Bars
 
@@ -262,12 +262,13 @@ final class HomeViewController: UIViewController {
 
     private func loadAll() {
         errors.removeAll()
-        for platform in platforms {
+        for platform in platforms where !platform.isWeb {
             loadFeed(platform, channel: channel(for: platform), cursor: nil, replace: true)
         }
     }
 
     private func loadFeed(_ platform: AppPlatform, channel: String, cursor: String?, replace: Bool) {
+        guard !platform.isWeb else { return }
         loading.insert(platform.id)
         updateStatus()
         CoreAPI.shared.feed(mode: platform.id, channel: channel, cursor: cursor) { [weak self] result in
@@ -315,6 +316,7 @@ final class HomeViewController: UIViewController {
     }
 
     private func loadChannels(for platform: AppPlatform) {
+        guard !platform.isWeb else { return }
         guard channelsByMode[platform.id] == nil else {
             rebuildChannelBar()
             return
@@ -362,7 +364,7 @@ final class HomeViewController: UIViewController {
         } else {
             var rails: [[MediaCard]] = []
             var featured: (MediaCard, String)?
-            for platform in platforms {
+            for platform in platforms where !platform.isWeb {
                 guard let page = pages[platform.id] else { continue }
                 let items = (page.items ?? []) + (extraItems[platform.id] ?? [])
                 let shelfItems = (page.shelves ?? []).flatMap { $0.items ?? [] }
@@ -502,6 +504,13 @@ final class HomeViewController: UIViewController {
     @objc private func selectPlatform(_ sender: UIButton) {
         guard let id = sender.accessibilityIdentifier,
               let platform = platforms.first(where: { $0.id == id }) else { return }
+        if let url = platform.webURL {
+            let controller = WebPlatformViewController(title: platform.title, url: url, accent: platform.accent)
+            let nav = UINavigationController(rootViewController: controller)
+            nav.modalPresentationStyle = .pageSheet
+            present(nav, animated: true)
+            return
+        }
         selectedPlatformId = platform.id
         selectedChannel[platform.id] = selectedChannel[platform.id] ?? platform.defaultChannel
         refreshPlatformBar()
@@ -646,13 +655,13 @@ final class NoticeCell: UICollectionViewCell {
         contentView.layer.cornerRadius = Theme.corner
         contentView.layer.cornerCurve = .continuous
 
-        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        titleLabel.font = Theme.font(ofSize: 15, weight: .semibold)
         titleLabel.textColor = Theme.textPrimary
-        detailLabel.font = .systemFont(ofSize: 12)
+        detailLabel.font = Theme.font(ofSize: 12)
         detailLabel.textColor = Theme.textTertiary
         detailLabel.numberOfLines = 2
 
-        actionButton.titleLabel?.font = .systemFont(ofSize: 12, weight: .semibold)
+        actionButton.titleLabel?.font = Theme.font(ofSize: 12, weight: .semibold)
         actionButton.setTitleColor(.white, for: .normal)
         actionButton.backgroundColor = Theme.accent
         actionButton.layer.cornerRadius = 14

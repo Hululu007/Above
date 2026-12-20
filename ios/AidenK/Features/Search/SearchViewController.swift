@@ -40,7 +40,7 @@ final class SearchViewController: UIViewController {
         navigationController?.setNavigationBarHidden(true, animated: animated)
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 
     private func buildSearchBar() {
         searchBar.translatesAutoresizingMaskIntoConstraints = false
@@ -127,7 +127,7 @@ final class SearchViewController: UIViewController {
         view.addSubview(hintContainer)
 
         hintLabel.text = "多平台一起搜"
-        hintLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        hintLabel.font = Theme.font(ofSize: 15, weight: .semibold)
         hintLabel.textColor = Theme.textSecondary
         hintLabel.translatesAutoresizingMaskIntoConstraints = false
         hintContainer.addSubview(hintLabel)

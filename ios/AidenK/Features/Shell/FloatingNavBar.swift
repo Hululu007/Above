@@ -1,6 +1,6 @@
 import UIKit
 
-/// The floating pill at the top of every page. It owns the six primary
+/// The floating pill at the top of every page. It owns up to five primary
 /// destinations and the leading resource menu.
 final class FloatingNavBar: UIView {
     var onSelect: ((Int) -> Void)?
@@ -14,23 +14,23 @@ final class FloatingNavBar: UIView {
     private let menuButton = UIButton(type: .system)
     private let stack = UIStackView()
     private var buttons: [UIButton] = []
-    private var selectedIndex = 0
+    private var pageIndexes: [Int] = []
 
-    init(titles: [String]) {
+    init(items: [NavItem]) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        backgroundColor = UIColor(hex: 0x1B1B1E).withAlphaComponent(0.96)
+        backgroundColor = Theme.navBackground
         layer.cornerRadius = 26
         layer.cornerCurve = .continuous
         layer.borderWidth = 1
-        layer.borderColor = UIColor(white: 1, alpha: 0.08).cgColor
+        layer.borderColor = Theme.navBorder.resolvedColor(with: traitCollection).cgColor
         layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.42
+        layer.shadowOpacity = 0.34
         layer.shadowRadius = 22
         layer.shadowOffset = CGSize(width: 0, height: 10)
 
         menuButton.translatesAutoresizingMaskIntoConstraints = false
-        menuButton.tintColor = UIColor(white: 1, alpha: 0.9)
+        menuButton.tintColor = Theme.textPrimary.withAlphaComponent(0.9)
         let symbol = UIImage(systemName: "sidebar.left") ?? UIImage(systemName: "line.3.horizontal")
         menuButton.setImage(symbol, for: .normal)
         menuButton.setPreferredSymbolConfiguration(
@@ -47,17 +47,18 @@ final class FloatingNavBar: UIView {
         stack.spacing = 0
         addSubview(stack)
 
-        for (index, title) in titles.enumerated() {
+        for item in items {
             let button = UIButton(type: .system)
-            button.tag = index
-            button.setTitle(title, for: .normal)
-            button.titleLabel?.font = .systemFont(ofSize: 12.5, weight: .semibold)
-            button.setTitleColor(UIColor(white: 1, alpha: 0.9), for: .normal)
+            button.tag = item.pageIndex
+            button.setTitle(item.title, for: .normal)
+            button.titleLabel?.font = Theme.font(ofSize: 12.5, weight: .semibold)
+            button.setTitleColor(Theme.navText, for: .normal)
             button.layer.cornerRadius = 18
             button.layer.cornerCurve = .continuous
             button.heightAnchor.constraint(equalToConstant: 36).isActive = true
             button.addTarget(self, action: #selector(tapped(_:)), for: .touchUpInside)
             buttons.append(button)
+            pageIndexes.append(item.pageIndex)
             stack.addArrangedSubview(button)
         }
 
@@ -72,22 +73,36 @@ final class FloatingNavBar: UIView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8)
         ])
 
-        setSelected(0, animated: false)
+        setSelected(pageIndexes.first ?? 0, animated: false)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func setSelected(_ index: Int, animated: Bool) {
-        guard buttons.indices.contains(index) else { return }
-        selectedIndex = index
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        backgroundColor = Theme.navBackground
+        layer.borderColor = Theme.navBorder.resolvedColor(with: traitCollection).cgColor
+        applySelection(animated: false)
+    }
+
+    func setSelected(_ pageIndex: Int, animated: Bool) {
+        guard pageIndexes.contains(pageIndex) else {
+            for button in buttons {
+                button.backgroundColor = .clear
+                button.setTitleColor(Theme.navText, for: .normal)
+            }
+            return
+        }
+        applySelection(animated: animated, selectedPage: pageIndex)
+    }
+
+    private func applySelection(animated: Bool, selectedPage: Int? = nil) {
+        let target = selectedPage ?? currentSelectedPage
         let changes = {
             for (i, button) in self.buttons.enumerated() {
-                let active = i == index
-                button.backgroundColor = active ? UIColor(hex: 0x3A0D12) : .clear
-                button.setTitleColor(
-                    active ? UIColor(hex: 0xFF3B5C) : UIColor(white: 1, alpha: 0.9),
-                    for: .normal
-                )
+                let active = self.pageIndexes[safe: i] == target
+                button.backgroundColor = active ? Theme.navSelectedBackground : .clear
+                button.setTitleColor(active ? Theme.navSelectedText : Theme.navText, for: .normal)
             }
         }
         if animated {
@@ -95,6 +110,13 @@ final class FloatingNavBar: UIView {
         } else {
             changes()
         }
+    }
+
+    private var currentSelectedPage: Int {
+        for (i, button) in buttons.enumerated() where button.backgroundColor != .clear {
+            return pageIndexes[safe: i] ?? 0
+        }
+        return pageIndexes.first ?? 0
     }
 
     @objc private func tapped(_ sender: UIButton) {

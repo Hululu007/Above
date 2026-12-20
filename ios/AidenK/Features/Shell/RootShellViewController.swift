@@ -6,19 +6,20 @@ enum AppRouter {
 }
 
 /// Root container: one shared background, a hidden system tab bar, six
-/// navigation stacks and the floating top pill.
+/// navigation stacks and the floating top pill. The pill shows at most five
+/// of the six destinations; the full set stays alive so hidden pages can still
+/// be opened from the menu.
 final class RootShellViewController: UIViewController {
     private let background = ThemeBackgroundView()
     private let tabs = UITabBarController()
     private var navs: [UINavigationController] = []
     private var navBar: FloatingNavBar!
 
-    private let items = ["发现", "搜索", "片库", "资源", "音乐", "我的"]
-
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.background
-        overrideUserInterfaceStyle = .dark
+        overrideUserInterfaceStyle = .unspecified
+        applyInterfaceStyle()
 
         background.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(background)
@@ -50,14 +51,26 @@ final class RootShellViewController: UIViewController {
             self?.select(index)
         }
         select(0)
+
+        NotificationCenter.default.addObserver(self, selector: #selector(navPreferencesChanged), name: NavPreferences.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appearanceChanged), name: AppearanceStore.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(fontChanged), name: FontStore.changed, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        view.bringSubviewToFront(navBar)
+        if navBar != nil { view.bringSubviewToFront(navBar) }
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
+
+    private func applyInterfaceStyle() {
+        overrideUserInterfaceStyle = AppearanceStore.shared.mode.style
+    }
 
     private func buildPages() {
         let pages: [UIViewController] = [
@@ -82,14 +95,17 @@ final class RootShellViewController: UIViewController {
     }
 
     private func buildNavBar() {
-        navBar = FloatingNavBar(titles: items)
-        navBar.onSelect = { [weak self] index in
-            self?.select(index)
+        let items = NavPreferences.shared.visibleItems
+        navBar?.removeFromSuperview()
+        navBar = FloatingNavBar(items: items)
+        navBar.onSelect = { [weak self] pageIndex in
+            self?.select(pageIndex)
         }
         navBar.menu = makeMenu()
         view.addSubview(navBar)
 
-        let preferredWidth = navBar.widthAnchor.constraint(equalToConstant: 392)
+        let width = min(392, CGFloat(88 + items.count * 62))
+        let preferredWidth = navBar.widthAnchor.constraint(equalToConstant: width)
         preferredWidth.priority = .defaultHigh
 
         NSLayoutConstraint.activate([
@@ -135,17 +151,42 @@ final class RootShellViewController: UIViewController {
     private func select(_ index: Int) {
         guard navs.indices.contains(index) else { return }
         tabs.selectedIndex = index
-        navBar.setSelected(index, animated: true)
+        navBar?.setSelected(index, animated: true)
         let isRoot = navs[index].viewControllers.count == 1
-        navBar.isHidden = !isRoot
+        navBar?.isHidden = !isRoot
         navs[index].setNavigationBarHidden(isRoot, animated: false)
+    }
+
+    @objc private func navPreferencesChanged() {
+        let current = tabs.selectedIndex
+        buildNavBar()
+        select(current >= 0 ? current : 0)
+    }
+
+    @objc private func appearanceChanged() {
+        applyInterfaceStyle()
+        configureAllNavigationBars()
+    }
+
+    @objc private func fontChanged() {
+        // Existing labels keep the UIFont they were created with. Rebuilding the
+        // six stacks is the only way to apply a new face everywhere at once.
+        let current = max(0, tabs.selectedIndex)
+        navs.forEach { $0.view.removeFromSuperview() }
+        navs.removeAll()
+        buildPages()
+        buildNavBar()
+        select(current)
+    }
+
+    private func configureAllNavigationBars() {
+        navs.forEach { configure($0.navigationBar) }
     }
 
     private func presentSubscription() {
         let controller = SubscriptionViewController()
         let nav = UINavigationController(rootViewController: controller)
         nav.modalPresentationStyle = .formSheet
-        nav.overrideUserInterfaceStyle = .dark
         configure(nav.navigationBar)
         present(nav, animated: true)
     }
@@ -172,7 +213,7 @@ extension RootShellViewController: UINavigationControllerDelegate {
         guard let index = navs.firstIndex(where: { $0 === navigationController }),
               index == tabs.selectedIndex else { return }
         let isRoot = navigationController.viewControllers.first === viewController
-        navBar.isHidden = !isRoot
+        navBar?.isHidden = !isRoot
         navigationController.setNavigationBarHidden(isRoot, animated: animated)
     }
 }

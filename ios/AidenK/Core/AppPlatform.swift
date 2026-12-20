@@ -11,6 +11,24 @@ struct AppPlatform {
     let isPlugin: Bool
     let supportsSearch: Bool
     let iconURL: String?
+    /// Web platforms open the site's official mobile page inside the app. They
+    /// have no core mode yet, so they are kept out of feed/search aggregation.
+    let webURL: URL?
+
+    var isWeb: Bool { webURL != nil }
+
+    init(id: String, title: String, tagline: String, defaultChannel: String, accent: UIColor,
+         isPlugin: Bool, supportsSearch: Bool, iconURL: String?, webURL: URL? = nil) {
+        self.id = id
+        self.title = title
+        self.tagline = tagline
+        self.defaultChannel = defaultChannel
+        self.accent = accent
+        self.isPlugin = isPlugin
+        self.supportsSearch = supportsSearch
+        self.iconURL = iconURL
+        self.webURL = webURL
+    }
 
     static let builtins: [AppPlatform] = [
         AppPlatform(id: "douyin", title: "抖音", tagline: "短视频热榜",
@@ -45,7 +63,23 @@ struct AppPlatform {
                     isPlugin: false, supportsSearch: true, iconURL: nil),
         AppPlatform(id: "xhs", title: "小红书", tagline: "笔记与视频",
                     defaultChannel: "explore", accent: Theme.xhs,
-                    isPlugin: false, supportsSearch: true, iconURL: nil)
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "kuaishou", title: "快手", tagline: "网页登录 · 短视频",
+                    defaultChannel: "home", accent: Theme.kuaishou,
+                    isPlugin: false, supportsSearch: false, iconURL: nil,
+                    webURL: URL(string: "https://www.kuaishou.com/")),
+        AppPlatform(id: "kanju", title: "看剧AI", tagline: "网页登录 · 影视",
+                    defaultChannel: "home", accent: Theme.kanju,
+                    isPlugin: false, supportsSearch: false, iconURL: nil,
+                    webURL: URL(string: "https://www.kanju2.ai/")),
+        AppPlatform(id: "weibo", title: "微博", tagline: "网页登录 · 热点",
+                    defaultChannel: "home", accent: Theme.weibo,
+                    isPlugin: false, supportsSearch: false, iconURL: nil,
+                    webURL: URL(string: "https://m.weibo.cn/")),
+        AppPlatform(id: "douban", title: "豆瓣", tagline: "网页登录 · 书影音",
+                    defaultChannel: "home", accent: Theme.douban,
+                    isPlugin: false, supportsSearch: false, iconURL: nil,
+                    webURL: URL(string: "https://m.douban.com/"))
     ]
 }
 
@@ -57,6 +91,7 @@ final class PlatformCatalog {
     private(set) var platforms: [AppPlatform] = AppPlatform.builtins
     private var refreshing = false
     private var officialInstallTried = false
+    private var bundledInstallTried = false
     private var waiters: [() -> Void] = []
 
     private init() {}
@@ -108,7 +143,25 @@ final class PlatformCatalog {
                         self.refresh()
                     }
                 }
+                if !self.bundledInstallTried, !installedIDs.contains("com.kanju2.video") {
+                    self.bundledInstallTried = true
+                    self.installBundledKanju()
+                }
             }
+        }
+    }
+
+    /// 看剧AI ships as an i短剧 plugin. Keep the package in the app bundle,
+    /// convert it once on first launch, and then treat it like any other mode.
+    private func installBundledKanju() {
+        guard let url = Bundle.main.url(forResource: "kanju", withExtension: "idjplugin"),
+              let data = try? Data(contentsOf: url),
+              let raw = try? JSONSerialization.jsonObject(with: data),
+              let object = raw as? [String: Any],
+              IDJPluginConverter.looksLikeIDJ(object),
+              let bundle = try? IDJPluginConverter.bundleData(from: object) else { return }
+        CoreAPI.shared.installPlugin(bundleData: bundle) { [weak self] _ in
+            self?.refresh()
         }
     }
 
@@ -131,7 +184,7 @@ final class PlatformCatalog {
             let title = Self.clean(mode.label) ?? Self.clean(mode.name) ?? mode.id
             let group = Self.groupTitle(mode.group)
             let caps = mode.capabilities ?? []
-            next.append(AppPlatform(
+            let platform = AppPlatform(
                 id: mode.id,
                 title: title,
                 tagline: group,
@@ -140,7 +193,13 @@ final class PlatformCatalog {
                 isPlugin: true,
                 supportsSearch: caps.isEmpty || caps.contains("search"),
                 iconURL: Self.clean(mode.id).map { "/api/v1/modes/\($0)/icon" }
-            ))
+            )
+            // A plugin with the same name replaces its web fallback (看剧AI).
+            if let index = next.firstIndex(where: { $0.isWeb && $0.title == title }) {
+                next[index] = platform
+            } else {
+                next.append(platform)
+            }
         }
         let old = platforms
         platforms = next

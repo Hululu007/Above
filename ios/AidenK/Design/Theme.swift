@@ -1,17 +1,33 @@
 import UIKit
 
-/// The app's dark, cinema-first palette. One accent per platform so a card's
-/// origin is readable at a glance.
+/// The app's cinema-first palette. Colour values are dynamic so the shell can
+/// switch between 跟随系统 / 浅色 / 深色 without rebuilding every screen. Each
+/// platform keeps one accent colour so a card's origin is readable at a glance.
 enum Theme {
-    static let background = UIColor(hex: 0x08080B)
-    static let elevated = UIColor(hex: 0x121217)
-    static let card = UIColor(hex: 0x1A1A21)
-    static let chip = UIColor(hex: 0x22222B)
-    static let separator = UIColor(white: 1, alpha: 0.08)
-    static let textPrimary = UIColor(white: 1, alpha: 0.96)
-    static let textSecondary = UIColor(white: 1, alpha: 0.64)
-    static let textTertiary = UIColor(white: 1, alpha: 0.42)
+    private static func dynamic(dark: UIColor, light: UIColor) -> UIColor {
+        UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light }
+    }
+
+    static let background = dynamic(dark: UIColor(hex: 0x08080B), light: UIColor(hex: 0xF4F4F7))
+    static let elevated = dynamic(dark: UIColor(hex: 0x121217), light: UIColor(hex: 0xFFFFFF))
+    static let card = dynamic(dark: UIColor(hex: 0x1A1A21), light: UIColor(hex: 0xFFFFFF))
+    static let chip = dynamic(dark: UIColor(hex: 0x22222B), light: UIColor(hex: 0xEBEBF0))
+    static let separator = dynamic(dark: UIColor(white: 1, alpha: 0.08), light: UIColor(white: 0, alpha: 0.08))
+    static let textPrimary = dynamic(dark: UIColor(white: 1, alpha: 0.96), light: UIColor(hex: 0x111114))
+    static let textSecondary = dynamic(dark: UIColor(white: 1, alpha: 0.64), light: UIColor(hex: 0x5A5A64))
+    static let textTertiary = dynamic(dark: UIColor(white: 1, alpha: 0.42), light: UIColor(hex: 0x8C8C96))
     static let accent = UIColor(hex: 0xFF3B5C)
+
+    static let navBackground = dynamic(dark: UIColor(hex: 0x1B1B1E).withAlphaComponent(0.96),
+                                       light: UIColor(white: 1, alpha: 0.94))
+    static let navBorder = dynamic(dark: UIColor(white: 1, alpha: 0.08),
+                                   light: UIColor(white: 0, alpha: 0.08))
+    static let navText = dynamic(dark: UIColor(white: 1, alpha: 0.90),
+                                 light: UIColor(hex: 0x2B2B31))
+    static let navSelectedBackground = dynamic(dark: UIColor(hex: 0x3A0D12),
+                                                light: UIColor(hex: 0xFFE4E9))
+    static let navSelectedText = dynamic(dark: UIColor(hex: 0xFF3B5C),
+                                         light: UIColor(hex: 0xD81E43))
 
     static let douyin = UIColor(hex: 0xFE2C55)
     static let hongguo = UIColor(hex: 0xFF6A1A)
@@ -24,9 +40,17 @@ enum Theme {
     static let weread = UIColor(hex: 0x1B6FF2)
     static let ximalaya = UIColor(hex: 0xF86442)
     static let xhs = UIColor(hex: 0xFF2442)
+    static let kuaishou = UIColor(hex: 0xFF5000)
+    static let kanju = UIColor(hex: 0x7C5CFF)
+    static let weibo = UIColor(hex: 0xE6162D)
+    static let douban = UIColor(hex: 0x2E963D)
 
     static let corner: CGFloat = 14
     static let posterCorner: CGFloat = 12
+
+    static func font(ofSize size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
+        FontStore.shared.font(size: size, weight: weight)
+    }
 
     static func accent(for mode: String) -> UIColor {
         switch mode {
@@ -41,6 +65,10 @@ enum Theme {
         case "weread": return weread
         case "ximalaya": return ximalaya
         case "xhs": return xhs
+        case "kuaishou": return kuaishou
+        case "kanju": return kanju
+        case "weibo": return weibo
+        case "douban": return douban
         default: return accent
         }
     }
@@ -58,6 +86,10 @@ enum Theme {
         case "weread": return "微信读书"
         case "ximalaya": return "喜马拉雅"
         case "xhs": return "小红书"
+        case "kuaishou": return "快手"
+        case "kanju": return "看剧AI"
+        case "weibo": return "微博"
+        case "douban": return "豆瓣"
         default: return PlatformCatalog.shared.title(for: mode) ?? mode
         }
     }
@@ -75,6 +107,10 @@ enum Theme {
         case "weread": return "微信读书"
         case "ximalaya": return "喜马拉雅"
         case "xhs": return "小红书"
+        case "kuaishou": return "快手"
+        case "kanju": return "看剧AI"
+        case "weibo": return "微博"
+        case "douban": return "豆瓣"
         default: return mode
         }
     }
@@ -114,7 +150,7 @@ extension Array {
 func showToast(_ text: String, in view: UIView) {
     let label = UILabel()
     label.text = text
-    label.font = .systemFont(ofSize: 14, weight: .medium)
+    label.font = Theme.font(ofSize: 14, weight: .medium)
     label.textColor = .white
     label.textAlignment = .center
     label.numberOfLines = 2

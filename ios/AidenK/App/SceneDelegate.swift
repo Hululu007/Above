@@ -9,8 +9,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
         window.backgroundColor = Theme.background
-        window.overrideUserInterfaceStyle = .dark
+        window.overrideUserInterfaceStyle = AppearanceStore.shared.mode.style
         self.window = window
+        NotificationCenter.default.addObserver(
+            forName: AppearanceStore.changed,
+            object: nil,
+            queue: .main
+        ) { [weak window] _ in
+            window?.overrideUserInterfaceStyle = AppearanceStore.shared.mode.style
+        }
 
         let splash = SplashViewController()
         window.rootViewController = splash
@@ -61,19 +68,19 @@ final class SplashViewController: UIViewController {
 
         let mark = UILabel()
         mark.text = "Above"
-        mark.font = .systemFont(ofSize: 40, weight: .black)
+        mark.font = Theme.font(ofSize: 40, weight: .black)
         mark.textColor = Theme.textPrimary
         mark.textAlignment = .center
 
         let subtitle = UILabel()
         subtitle.text = "抖音 · 红果 · 人人影视"
-        subtitle.font = .systemFont(ofSize: 13, weight: .medium)
+        subtitle.font = Theme.font(ofSize: 13, weight: .medium)
         subtitle.textColor = Theme.textTertiary
         subtitle.textAlignment = .center
 
         let hint = UILabel()
         hint.text = "正在启动聚合内核…"
-        hint.font = .systemFont(ofSize: 12, weight: .regular)
+        hint.font = Theme.font(ofSize: 12, weight: .regular)
         hint.textColor = Theme.textTertiary
         hint.textAlignment = .center
 
@@ -94,7 +101,7 @@ final class SplashViewController: UIViewController {
         ])
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 }
 
 final class StartupFailureViewController: UIViewController {
@@ -114,20 +121,20 @@ final class StartupFailureViewController: UIViewController {
 
         let title = UILabel()
         title.text = "聚合内核没有启动"
-        title.font = .systemFont(ofSize: 20, weight: .bold)
+        title.font = Theme.font(ofSize: 20, weight: .bold)
         title.textColor = Theme.textPrimary
         title.textAlignment = .center
 
         let detail = UILabel()
         detail.text = message
-        detail.font = .systemFont(ofSize: 13)
+        detail.font = Theme.font(ofSize: 13)
         detail.textColor = Theme.textSecondary
         detail.textAlignment = .center
         detail.numberOfLines = 0
 
         let retry = UIButton(type: .system)
         retry.setTitle("重新启动", for: .normal)
-        retry.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        retry.titleLabel?.font = Theme.font(ofSize: 15, weight: .semibold)
         retry.setTitleColor(.white, for: .normal)
         retry.backgroundColor = Theme.accent
         retry.layer.cornerRadius = 22
@@ -155,7 +162,6 @@ final class RootTabBarController: UITabBarController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.background
-        overrideUserInterfaceStyle = .dark
 
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()

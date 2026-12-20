@@ -9,6 +9,7 @@ final class PluginListViewController: UIViewController {
     private enum Row {
         case importLink
         case importFile
+        case importIDJ
         case subscribe
         case installed(PluginInfo)
         case market(MarketPlugin)
@@ -26,7 +27,7 @@ final class PluginListViewController: UIViewController {
 
     private var rows: [[Row]] {
         var sections: [[Row]] = []
-        sections.append([.importLink, .importFile, .subscribe])
+        sections.append([.importLink, .importFile, .importIDJ, .subscribe])
 
         if loadingInstalled && installed.isEmpty {
             sections.append([.placeholder("正在读取已安装插件…")])
@@ -67,12 +68,12 @@ final class PluginListViewController: UIViewController {
         header.autoresizingMask = [.flexibleWidth]
         let headerTitle = UILabel(frame: CGRect(x: 24, y: 14, width: 260, height: 38))
         headerTitle.text = "资源"
-        headerTitle.font = .systemFont(ofSize: 31, weight: .heavy)
+        headerTitle.font = Theme.font(ofSize: 31, weight: .heavy)
         headerTitle.textColor = Theme.textPrimary
         header.addSubview(headerTitle)
         let headerSubtitle = UILabel(frame: CGRect(x: 24, y: 50, width: 320, height: 20))
         headerSubtitle.text = "插件、订阅与内容来源"
-        headerSubtitle.font = .systemFont(ofSize: 13, weight: .medium)
+        headerSubtitle.font = Theme.font(ofSize: 13, weight: .medium)
         headerSubtitle.textColor = Theme.textTertiary
         header.addSubview(headerSubtitle)
         table.tableHeaderView = header
@@ -93,7 +94,7 @@ final class PluginListViewController: UIViewController {
         loadAll()
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
@@ -222,7 +223,6 @@ final class PluginListViewController: UIViewController {
         let controller = SubscriptionViewController()
         let nav = UINavigationController(rootViewController: controller)
         nav.modalPresentationStyle = .formSheet
-        nav.overrideUserInterfaceStyle = .dark
         present(nav, animated: true)
     }
 
@@ -330,11 +330,15 @@ extension PluginListViewController: UITableViewDataSource, UITableViewDelegate {
         switch row {
         case .importLink:
             cell.textLabel?.text = "从链接安装"
-            cell.detailTextLabel?.text = "插件包直链（.zip / .mdp / JSON）"
+            cell.detailTextLabel?.text = "插件包直链（.zip / .mdp / .idjplugin / JSON）"
             cell.accessoryType = .disclosureIndicator
         case .importFile:
             cell.textLabel?.text = "从文件导入"
-            cell.detailTextLabel?.text = "在「文件」里选插件包"
+            cell.detailTextLabel?.text = "在「文件」里选 .zip / .mdp / .idjplugin"
+            cell.accessoryType = .disclosureIndicator
+        case .importIDJ:
+            cell.textLabel?.text = "导入 i短剧插件"
+            cell.detailTextLabel?.text = "选 .idjplugin，会自动转换成 Above 插件"
             cell.accessoryType = .disclosureIndicator
         case .subscribe:
             cell.textLabel?.text = "导入插件订阅"
@@ -374,7 +378,7 @@ extension PluginListViewController: UITableViewDataSource, UITableViewDelegate {
         } else {
             label.text = "安装"
         }
-        label.font = .systemFont(ofSize: 13, weight: .semibold)
+        label.font = Theme.font(ofSize: 13, weight: .semibold)
         label.textColor = plugin.isInstalled ? Theme.textTertiary : Theme.accent
         label.sizeToFit()
         return label
@@ -386,7 +390,7 @@ extension PluginListViewController: UITableViewDataSource, UITableViewDelegate {
         switch row {
         case .importLink:
             promptForLink()
-        case .importFile:
+        case .importFile, .importIDJ:
             pickFile()
         case .subscribe:
             presentSubscription()

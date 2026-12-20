@@ -66,7 +66,7 @@ final class LoginViewController: UIViewController {
             stack.widthAnchor.constraint(equalTo: scroll.widthAnchor)
         ])
 
-        stateLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        stateLabel.font = Theme.font(ofSize: 13, weight: .medium)
         stateLabel.textColor = Theme.textSecondary
         stateLabel.numberOfLines = 0
         stateLabel.text = "正在读取登录状态…"
@@ -79,7 +79,7 @@ final class LoginViewController: UIViewController {
 
         logoutButton.setTitle("退出登录", for: .normal)
         logoutButton.setTitleColor(.white, for: .normal)
-        logoutButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        logoutButton.titleLabel?.font = Theme.font(ofSize: 14, weight: .semibold)
         logoutButton.backgroundColor = UIColor(white: 1, alpha: 0.10)
         logoutButton.layer.cornerRadius = 18
         logoutButton.layer.borderWidth = 1
@@ -109,7 +109,7 @@ final class LoginViewController: UIViewController {
 
         let qrTitle = UILabel()
         qrTitle.text = "\(platformName) 扫码登录"
-        qrTitle.font = .systemFont(ofSize: 16, weight: .bold)
+        qrTitle.font = Theme.font(ofSize: 16, weight: .bold)
         qrTitle.textColor = Theme.textPrimary
         qrTitle.translatesAutoresizingMaskIntoConstraints = false
         qrCard.addSubview(qrTitle)
@@ -121,7 +121,7 @@ final class LoginViewController: UIViewController {
         qrImage.translatesAutoresizingMaskIntoConstraints = false
         qrCard.addSubview(qrImage)
 
-        qrHint.font = .systemFont(ofSize: 12)
+        qrHint.font = Theme.font(ofSize: 12)
         qrHint.textColor = Theme.textTertiary
         qrHint.numberOfLines = 0
         qrHint.textAlignment = .center
@@ -131,7 +131,7 @@ final class LoginViewController: UIViewController {
 
         qrButton.setTitle("刷新二维码", for: .normal)
         qrButton.setTitleColor(.white, for: .normal)
-        qrButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        qrButton.titleLabel?.font = Theme.font(ofSize: 14, weight: .semibold)
         qrButton.backgroundColor = accent
         qrButton.layer.cornerRadius = 18
         qrButton.translatesAutoresizingMaskIntoConstraints = false
@@ -164,14 +164,14 @@ final class LoginViewController: UIViewController {
 
         let cookieTitle = UILabel()
         cookieTitle.text = "导入 Cookie"
-        cookieTitle.font = .systemFont(ofSize: 16, weight: .bold)
+        cookieTitle.font = Theme.font(ofSize: 16, weight: .bold)
         cookieTitle.textColor = Theme.textPrimary
         cookieTitle.translatesAutoresizingMaskIntoConstraints = false
         cookieCard.addSubview(cookieTitle)
 
         let cookieHint = UILabel()
         cookieHint.text = cookieHintText
-        cookieHint.font = .systemFont(ofSize: 12)
+        cookieHint.font = Theme.font(ofSize: 12)
         cookieHint.textColor = Theme.textTertiary
         cookieHint.numberOfLines = 0
         cookieHint.translatesAutoresizingMaskIntoConstraints = false
@@ -195,7 +195,7 @@ final class LoginViewController: UIViewController {
 
         importButton.setTitle("导入并登录", for: .normal)
         importButton.setTitleColor(.white, for: .normal)
-        importButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        importButton.titleLabel?.font = Theme.font(ofSize: 14, weight: .semibold)
         importButton.backgroundColor = accent
         importButton.layer.cornerRadius = 18
         importButton.translatesAutoresizingMaskIntoConstraints = false

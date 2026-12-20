@@ -11,7 +11,6 @@ final class SubscriptionViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.background
-        overrideUserInterfaceStyle = .dark
         title = "插件订阅"
         navigationItem.largeTitleDisplayMode = .never
 
@@ -28,7 +27,7 @@ final class SubscriptionViewController: UIViewController {
         buildTable()
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 
     private func buildInput() {
         let card = UIView()
@@ -42,7 +41,7 @@ final class SubscriptionViewController: UIViewController {
         field.backgroundColor = Theme.chip
         field.textColor = Theme.textPrimary
         field.tintColor = Theme.accent
-        field.font = .systemFont(ofSize: 13)
+        field.font = Theme.font(ofSize: 13)
         field.keyboardType = .URL
         field.autocapitalizationType = .none
         field.autocorrectionType = .no
@@ -61,7 +60,7 @@ final class SubscriptionViewController: UIViewController {
 
         let add = UIButton(type: .system)
         add.setTitle("添加", for: .normal)
-        add.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        add.titleLabel?.font = Theme.font(ofSize: 14, weight: .semibold)
         add.setTitleColor(.white, for: .normal)
         add.backgroundColor = Theme.accent
         add.layer.cornerRadius = 10

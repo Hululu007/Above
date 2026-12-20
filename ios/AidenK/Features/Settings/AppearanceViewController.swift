@@ -21,6 +21,7 @@ final class AppearanceViewController: UIViewController {
         table.register(AppearancePreviewCell.self, forCellReuseIdentifier: AppearancePreviewCell.reuseID)
         table.register(AppearancePresetCell.self, forCellReuseIdentifier: AppearancePresetCell.reuseID)
         table.register(AppearanceSliderCell.self, forCellReuseIdentifier: AppearanceSliderCell.reuseID)
+        table.register(AppearanceModeCell.self, forCellReuseIdentifier: AppearanceModeCell.reuseID)
         table.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(table)
 
@@ -37,7 +38,7 @@ final class AppearanceViewController: UIViewController {
         table.reloadData()
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 
     private func pickPhoto() {
         var config = PHPickerConfiguration(photoLibrary: .shared())
@@ -50,35 +51,43 @@ final class AppearanceViewController: UIViewController {
 }
 
 extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 4 }
+    func numberOfSections(in tableView: UITableView) -> Int { 6 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
-        case 0, 1: return 1
-        case 2: return 2
-        default: return 2
+        case 0, 1, 2: return 1
+        case 3, 4, 5: return 2
+        default: return 0
         }
     }
 
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
-        case 1: return "背景"
-        case 2: return "自定义图片"
-        case 3: return "调整"
+        case 1: return "颜色模式"
+        case 2: return "背景"
+        case 3: return "自定义图片"
+        case 4: return "调整"
+        case 5: return "字体"
         default: return nil
         }
     }
 
     func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        guard section == 3 else { return nil }
-        return "背景会应用到发现、搜索、片库、资源、音乐和我的；播放器保持纯黑，避免影响画面。"
+        switch section {
+        case 1:
+            return "跟随系统会随 iOS 深色模式切换；播放器始终保持纯黑，避免影响画面。"
+        case 5:
+            return "字体只改变界面文字，不改变海报与视频画面。"
+        default:
+            return nil
+        }
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         switch indexPath.section {
         case 0: return 196
-        case 1: return 116
-        case 3: return 78
+        case 2: return 116
+        case 4: return 78
         default: return 58
         }
     }
@@ -90,13 +99,20 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
             cell.configure()
             return cell
         case 1:
+            let cell = tableView.dequeueReusableCell(withIdentifier: AppearanceModeCell.reuseID, for: indexPath) as! AppearanceModeCell
+            cell.configure(selected: AppearanceStore.shared.mode) { mode in
+                AppearanceStore.shared.setMode(mode)
+                tableView.reloadData()
+            }
+            return cell
+        case 2:
             let cell = tableView.dequeueReusableCell(withIdentifier: AppearancePresetCell.reuseID, for: indexPath) as! AppearancePresetCell
             cell.configure(selected: AppearanceStore.shared.preset) { preset in
                 AppearanceStore.shared.setPreset(preset)
                 tableView.reloadData()
             }
             return cell
-        case 2:
+        case 3:
             let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "plain")
             cell.backgroundColor = Theme.elevated
             cell.textLabel?.textColor = Theme.textPrimary
@@ -116,7 +132,7 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
                 cell.selectionStyle = hasPhoto ? .default : .none
             }
             return cell
-        default:
+        case 4:
             let cell = tableView.dequeueReusableCell(withIdentifier: AppearanceSliderCell.reuseID, for: indexPath) as! AppearanceSliderCell
             if indexPath.row == 0 {
                 cell.configure(title: "暗度", value: AppearanceStore.shared.dim, range: 0.08...0.82) { value in
@@ -128,18 +144,68 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
                 }
             }
             return cell
+        default:
+            let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "plain-font")
+            cell.backgroundColor = Theme.elevated
+            cell.textLabel?.textColor = Theme.textPrimary
+            cell.detailTextLabel?.textColor = Theme.textTertiary
+            cell.accessoryType = .none
+            cell.accessoryView = nil
+            if indexPath.row == 0 {
+                cell.textLabel?.text = "选择字体"
+                cell.detailTextLabel?.text = FontStore.shared.displayName
+                cell.accessoryType = .disclosureIndicator
+                cell.selectionStyle = .default
+            } else {
+                let custom = FontStore.shared.postScriptName != nil
+                cell.textLabel?.text = "恢复系统字体"
+                cell.detailTextLabel?.text = custom ? "当前使用自定义字体" : "当前就是系统字体"
+                cell.textLabel?.textColor = custom ? Theme.textPrimary : Theme.textTertiary
+                cell.selectionStyle = custom ? .default : .none
+            }
+            return cell
         }
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard indexPath.section == 2 else { return }
-        if indexPath.row == 0 {
-            pickPhoto()
-        } else if AppearanceStore.shared.usesPhoto {
-            AppearanceStore.shared.removePhoto()
-            tableView.reloadData()
+        if indexPath.section == 3 {
+            if indexPath.row == 0 {
+                pickPhoto()
+            } else if AppearanceStore.shared.usesPhoto {
+                AppearanceStore.shared.removePhoto()
+                tableView.reloadData()
+            }
+        } else if indexPath.section == 5 {
+            if indexPath.row == 0 {
+                pickFont()
+            } else if FontStore.shared.postScriptName != nil {
+                FontStore.shared.reset()
+                tableView.reloadData()
+            }
         }
+    }
+}
+
+extension AppearanceViewController: UIFontPickerViewControllerDelegate {
+    func pickFont() {
+        let config = UIFontPickerViewController.Configuration()
+        config.includeFaces = true
+        config.displayUsingSystemFont = false
+        let picker = UIFontPickerViewController(configuration: config)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    func fontPickerViewControllerDidCancel(_ viewController: UIFontPickerViewController) {
+        viewController.dismiss(animated: true)
+    }
+
+    func fontPickerViewControllerDidPickFont(_ viewController: UIFontPickerViewController) {
+        viewController.dismiss(animated: true)
+        guard let descriptor = viewController.selectedFontDescriptor else { return }
+        FontStore.shared.setFont(postScriptName: descriptor.postscriptName)
+        table.reloadData()
     }
 }
 
@@ -187,14 +253,14 @@ private final class AppearancePreviewCell: UITableViewCell {
 
         let title = UILabel()
         title.text = "Above"
-        title.font = .systemFont(ofSize: 26, weight: .heavy)
+        title.font = Theme.font(ofSize: 26, weight: .heavy)
         title.textColor = .white
         title.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(title)
 
         let subtitle = UILabel()
         subtitle.text = "你的背景，所有页面通用"
-        subtitle.font = .systemFont(ofSize: 11, weight: .medium)
+        subtitle.font = Theme.font(ofSize: 11, weight: .medium)
         subtitle.textColor = UIColor(white: 1, alpha: 0.7)
         subtitle.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(subtitle)
@@ -205,11 +271,11 @@ private final class AppearancePreviewCell: UITableViewCell {
         pill.layer.cornerCurve = .continuous
         card.addSubview(pill)
 
-        let labels = ["发现", "搜索", "片库", "资源", "音乐", "我的"]
+        let labels = NavPreferences.shared.visibleItems.map(\.title)
         let stack = UIStackView(arrangedSubviews: labels.map { text in
             let label = UILabel()
             label.text = text
-            label.font = .systemFont(ofSize: 9, weight: .semibold)
+            label.font = Theme.font(ofSize: 9, weight: .semibold)
             label.textColor = text == "发现" ? UIColor(hex: 0xFF3B5C) : UIColor(white: 1, alpha: 0.82)
             label.textAlignment = .center
             return label
@@ -278,7 +344,7 @@ private final class PresetTile: UIControl {
         addSubview(swatch)
 
         name.text = preset.title
-        name.font = .systemFont(ofSize: 11, weight: .medium)
+        name.font = Theme.font(ofSize: 11, weight: .medium)
         name.textColor = Theme.textTertiary
         name.textAlignment = .center
         name.translatesAutoresizingMaskIntoConstraints = false
@@ -350,6 +416,41 @@ private final class AppearancePresetCell: UITableViewCell {
     }
 }
 
+private final class AppearanceModeCell: UITableViewCell {
+    static let reuseID = "appearance-mode"
+    private let control = UISegmentedControl(items: AppearanceMode.allCases.map(\.title))
+    private var onChange: ((AppearanceMode) -> Void)?
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        backgroundColor = Theme.elevated
+        selectionStyle = .none
+        control.selectedSegmentTintColor = Theme.accent
+        control.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        control.addTarget(self, action: #selector(changed), for: .valueChanged)
+        control.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(control)
+        NSLayoutConstraint.activate([
+            control.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            control.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            control.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure(selected: AppearanceMode, onChange: @escaping (AppearanceMode) -> Void) {
+        control.selectedSegmentIndex = AppearanceMode.allCases.firstIndex(of: selected) ?? 0
+        self.onChange = onChange
+    }
+
+    @objc private func changed() {
+        let index = control.selectedSegmentIndex
+        guard AppearanceMode.allCases.indices.contains(index) else { return }
+        onChange?(AppearanceMode.allCases[index])
+    }
+}
+
 private final class AppearanceSliderCell: UITableViewCell {
     static let reuseID = "appearance-slider"
     private let titleLabel = UILabel()
@@ -362,10 +463,10 @@ private final class AppearanceSliderCell: UITableViewCell {
         backgroundColor = Theme.elevated
         selectionStyle = .none
 
-        titleLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        titleLabel.font = Theme.font(ofSize: 14, weight: .medium)
         titleLabel.textColor = Theme.textPrimary
 
-        valueLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        valueLabel.font = Theme.font(ofSize: 12, weight: .medium)
         valueLabel.textColor = Theme.textTertiary
         valueLabel.textAlignment = .right
 

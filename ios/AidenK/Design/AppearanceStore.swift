@@ -1,5 +1,27 @@
 import UIKit
 
+enum AppearanceMode: String, CaseIterable {
+    case system
+    case light
+    case dark
+
+    var title: String {
+        switch self {
+        case .system: return "跟随系统"
+        case .light: return "浅色"
+        case .dark: return "深色"
+        }
+    }
+
+    var style: UIUserInterfaceStyle {
+        switch self {
+        case .system: return .unspecified
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
 enum BackgroundPreset: String, CaseIterable {
     case deepSpace
     case midnight
@@ -31,16 +53,33 @@ enum BackgroundPreset: String, CaseIterable {
             return [UIColor(hex: 0x000000), UIColor(hex: 0x050505), UIColor(hex: 0x000000)]
         }
     }
+
+    var lightColors: [UIColor] {
+        switch self {
+        case .deepSpace:
+            return [UIColor(hex: 0xF7F7FA), UIColor(hex: 0xE9E9F2), UIColor(hex: 0xF7F7FA)]
+        case .midnight:
+            return [UIColor(hex: 0xEFF5FF), UIColor(hex: 0xDCE8FA), UIColor(hex: 0xF6F9FF)]
+        case .dusk:
+            return [UIColor(hex: 0xFBF3FF), UIColor(hex: 0xF0E3FA), UIColor(hex: 0xFFF8FF)]
+        case .ember:
+            return [UIColor(hex: 0xFFF7EF), UIColor(hex: 0xF7E8D7), UIColor(hex: 0xFFFBF6)]
+        case .black:
+            return [UIColor(hex: 0xFFFFFF), UIColor(hex: 0xF2F2F5), UIColor(hex: 0xFFFFFF)]
+        }
+    }
 }
 
-/// Persists the app background. The shell owns one `ThemeBackgroundView`, so
-/// every page can stay transparent and the chosen background shows through.
+/// Persists the app background, colour mode and typography. The shell owns one
+/// `ThemeBackgroundView`, so every page can stay transparent and the chosen
+/// background shows through.
 final class AppearanceStore {
     static let shared = AppearanceStore()
     static let changed = Notification.Name("Above.appearanceChanged")
 
     private enum Keys {
         static let preset = "Above.appearance.preset"
+        static let mode = "Above.appearance.mode"
         static let dim = "Above.appearance.dim"
         static let blur = "Above.appearance.blur"
     }
@@ -49,16 +88,22 @@ final class AppearanceStore {
     private let photoURL: URL
 
     private(set) var preset: BackgroundPreset
+    private(set) var mode: AppearanceMode
     private(set) var photo: UIImage?
     private(set) var dim: CGFloat
     private(set) var blur: CGFloat
 
     var usesPhoto: Bool { photo != nil }
-    var summary: String { photo != nil ? "自定义图片" : preset.title }
+    var summary: String {
+        let background = photo != nil ? "自定义图片" : preset.title
+        return "\(mode.title) · \(background)"
+    }
 
     private init() {
         let raw = defaults.string(forKey: Keys.preset) ?? BackgroundPreset.deepSpace.rawValue
         preset = BackgroundPreset(rawValue: raw) ?? .deepSpace
+        let modeRaw = defaults.string(forKey: Keys.mode) ?? AppearanceMode.dark.rawValue
+        mode = AppearanceMode(rawValue: modeRaw) ?? .dark
         let storedDim = defaults.object(forKey: Keys.dim) as? Double
         let storedBlur = defaults.object(forKey: Keys.blur) as? Double
         dim = CGFloat(storedDim ?? 0.30)
@@ -72,6 +117,12 @@ final class AppearanceStore {
         photo = nil
         try? FileManager.default.removeItem(at: photoURL)
         defaults.set(value.rawValue, forKey: Keys.preset)
+        notify()
+    }
+
+    func setMode(_ value: AppearanceMode) {
+        mode = value
+        defaults.set(value.rawValue, forKey: Keys.mode)
         notify()
     }
 
@@ -103,11 +154,13 @@ final class AppearanceStore {
 
     func reset() {
         preset = .deepSpace
+        mode = .dark
         photo = nil
         dim = 0.30
         blur = 0
         try? FileManager.default.removeItem(at: photoURL)
         defaults.set(preset.rawValue, forKey: Keys.preset)
+        defaults.set(mode.rawValue, forKey: Keys.mode)
         defaults.set(0.30, forKey: Keys.dim)
         defaults.set(0, forKey: Keys.blur)
         notify()
@@ -140,7 +193,7 @@ final class AppearanceStore {
 }
 
 /// Full-screen background: preset gradient or picked photo, with adjustable
-/// blur and dim so text stays readable.
+/// blur and dim so text stays readable in both colour modes.
 final class ThemeBackgroundView: UIView {
     private let gradient = CAGradientLayer()
     private let imageView = UIImageView()
@@ -169,15 +222,9 @@ final class ThemeBackgroundView: UIView {
         dimView.isUserInteractionEnabled = false
         addSubview(dimView)
 
-        vignette.colors = [
-            UIColor(white: 0, alpha: 0.34).cgColor,
-            UIColor.clear.cgColor,
-            UIColor.clear.cgColor,
-            UIColor(white: 0, alpha: 0.62).cgColor
-        ]
-        vignette.locations = [0, 0.26, 0.62, 1]
         vignette.startPoint = CGPoint(x: 0.5, y: 0)
         vignette.endPoint = CGPoint(x: 0.5, y: 1)
+        vignette.locations = [0, 0.26, 0.62, 1]
         layer.addSublayer(vignette)
 
         observer = NotificationCenter.default.addObserver(
@@ -196,6 +243,11 @@ final class ThemeBackgroundView: UIView {
         if let observer { NotificationCenter.default.removeObserver(observer) }
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        apply()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         gradient.frame = bounds
@@ -207,7 +259,9 @@ final class ThemeBackgroundView: UIView {
 
     private func apply() {
         let store = AppearanceStore.shared
-        gradient.colors = store.preset.colors.map(\.cgColor)
+        let light = traitCollection.userInterfaceStyle == .light
+        let colors = light ? store.preset.lightColors : store.preset.colors
+        gradient.colors = colors.map { $0.resolvedColor(with: traitCollection).cgColor }
 
         if let photo = store.photo {
             imageView.image = photo
@@ -217,9 +271,17 @@ final class ThemeBackgroundView: UIView {
             imageView.isHidden = true
         }
 
+        blurView.effect = UIBlurEffect(style: light ? .systemUltraThinMaterialLight : .systemUltraThinMaterialDark)
         blurView.alpha = min(1, store.blur / 24)
         blurView.isHidden = store.blur < 0.5
-        dimView.backgroundColor = .black
-        dimView.alpha = store.dim
+
+        dimView.backgroundColor = light ? .white : .black
+        dimView.alpha = light ? min(0.72, max(0.42, store.dim + 0.18)) : store.dim
+        vignette.colors = [
+            (light ? UIColor(white: 1, alpha: 0.22) : UIColor(white: 0, alpha: 0.34)).cgColor,
+            UIColor.clear.cgColor,
+            UIColor.clear.cgColor,
+            (light ? UIColor(white: 1, alpha: 0.34) : UIColor(white: 0, alpha: 0.62)).cgColor
+        ]
     }
 }

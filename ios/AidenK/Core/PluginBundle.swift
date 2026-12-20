@@ -33,10 +33,13 @@ enum PluginBundleBuilder {
                   let object = parsed as? [String: Any] else {
                 throw BuildError.message("JSON 插件包解析失败")
             }
-            if object["manifestJson"] != nil || object["manifest"] != nil {
+            if IDJPluginConverter.looksLikeIDJ(object) {
+                return try IDJPluginConverter.bundleData(from: object)
+            }
+            if object["manifestJson"] != nil {
                 return data
             }
-            throw BuildError.message("这只是 manifest.json，缺少脚本文件；请选 .zip / .mdp 插件包")
+            throw BuildError.message("这只是 manifest.json，缺少脚本文件；请选 .zip / .mdp / .idjplugin 插件包")
         }
         throw BuildError.message("认不出这个文件：需要 .zip / .mdp 插件包或插件 bundle JSON")
     }

@@ -26,12 +26,12 @@ final class SettingsViewController: UIViewController {
         header.autoresizingMask = [.flexibleWidth]
         let headerTitle = UILabel(frame: CGRect(x: 24, y: 14, width: 260, height: 38))
         headerTitle.text = "我的"
-        headerTitle.font = .systemFont(ofSize: 31, weight: .heavy)
+        headerTitle.font = Theme.font(ofSize: 31, weight: .heavy)
         headerTitle.textColor = Theme.textPrimary
         header.addSubview(headerTitle)
         let headerSubtitle = UILabel(frame: CGRect(x: 24, y: 50, width: 300, height: 20))
         headerSubtitle.text = "账号、外观与播放"
-        headerSubtitle.font = .systemFont(ofSize: 13, weight: .medium)
+        headerSubtitle.font = Theme.font(ofSize: 13, weight: .medium)
         headerSubtitle.textColor = Theme.textTertiary
         header.addSubview(headerSubtitle)
         table.tableHeaderView = header
@@ -56,7 +56,7 @@ final class SettingsViewController: UIViewController {
         reloadAuth()
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
@@ -92,13 +92,13 @@ final class SettingsViewController: UIViewController {
 }
 
 extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 5 }
+    func numberOfSections(in tableView: UITableView) -> Int { 6 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
-        case 0: return 1
-        case 1: return platforms.count
-        case 2, 3: return 1
+        case 0, 1: return 1
+        case 2: return platforms.count
+        case 3, 4: return 1
         default: return 3
         }
     }
@@ -106,9 +106,10 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
         case 0: return "外观与主题"
-        case 1: return "平台账号"
-        case 2: return "插件"
-        case 3: return "存储"
+        case 1: return "导航栏"
+        case 2: return "平台账号"
+        case 3: return "插件"
+        case 4: return "存储"
         default: return "关于"
         }
     }
@@ -129,28 +130,36 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             cell.accessoryView = accessoryLabel(AppearanceStore.shared.summary)
             cell.selectionStyle = .default
         case 1:
+            cell.textLabel?.text = "自定义导航内容"
+            let toggle = UISwitch()
+            toggle.isOn = NavPreferences.shared.customEnabled
+            toggle.onTintColor = Theme.accent
+            toggle.addTarget(self, action: #selector(navToggleChanged(_:)), for: .valueChanged)
+            cell.accessoryView = toggle
+            cell.selectionStyle = .none
+        case 2:
             let platform = platforms[indexPath.row]
             cell.textLabel?.text = platform.title
             cell.detailTextLabel?.text = nil
             let label = UILabel()
-            label.text = status(for: platform.id)
-            label.font = .systemFont(ofSize: 12)
+            label.text = platform.isWeb ? "网页登录" : status(for: platform.id)
+            label.font = Theme.font(ofSize: 12)
             label.textColor = Theme.textTertiary
             label.sizeToFit()
             cell.accessoryView = label
             cell.selectionStyle = .default
-        case 2:
+        case 3:
             cell.textLabel?.text = "插件管理"
             cell.accessoryType = .disclosureIndicator
             cell.accessoryView = accessoryLabel("市场 · 导入")
             cell.selectionStyle = .default
-        case 3:
+        case 4:
             cell.textLabel?.text = "清除封面缓存"
             cell.selectionStyle = .default
         default:
             if indexPath.row == 0 {
                 cell.textLabel?.text = "版本"
-                cell.accessoryView = accessoryLabel(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.3")
+                cell.accessoryView = accessoryLabel(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.4")
             } else if indexPath.row == 1 {
                 cell.textLabel?.text = "聚合内核"
                 cell.accessoryView = accessoryLabel(CoreRuntime.shared.statusText)
@@ -168,7 +177,7 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     private func accessoryLabel(_ text: String) -> UILabel {
         let label = UILabel()
         label.text = text
-        label.font = .systemFont(ofSize: 12)
+        label.font = Theme.font(ofSize: 12)
         label.textColor = Theme.textTertiary
         label.sizeToFit()
         return label
@@ -179,17 +188,34 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
         if indexPath.section == 0 {
             navigationController?.pushViewController(AppearanceViewController(), animated: true)
         } else if indexPath.section == 1 {
+            navigationController?.pushViewController(NavigationViewController(), animated: true)
+        } else if indexPath.section == 2 {
             let platform = platforms[indexPath.row]
-            if canLogin(platform.id) {
+            if platform.isWeb {
+                presentWeb(platform)
+            } else if canLogin(platform.id) {
                 navigationController?.pushViewController(LoginViewController(mode: platform.id), animated: true)
             } else {
                 showToast("\(platform.title) 免登录，直接看", in: view)
             }
-        } else if indexPath.section == 2 {
-            navigationController?.pushViewController(PluginListViewController(), animated: true)
         } else if indexPath.section == 3 {
+            navigationController?.pushViewController(PluginListViewController(), animated: true)
+        } else if indexPath.section == 4 {
             ImageLoader.shared.clear()
             showToast("封面缓存已清除", in: view)
         }
+    }
+
+    @objc private func navToggleChanged(_ sender: UISwitch) {
+        NavPreferences.shared.setCustomEnabled(sender.isOn)
+        table.reloadData()
+    }
+
+    private func presentWeb(_ platform: AppPlatform) {
+        guard let url = platform.webURL else { return }
+        let controller = WebPlatformViewController(title: platform.title, url: url, accent: platform.accent)
+        let nav = UINavigationController(rootViewController: controller)
+        nav.modalPresentationStyle = .pageSheet
+        present(nav, animated: true)
     }
 }

@@ -129,18 +129,18 @@ final class PlayerViewController: UIViewController {
         closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
         controls.addSubview(closeButton)
 
-        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        titleLabel.font = Theme.font(ofSize: 15, weight: .semibold)
         titleLabel.textColor = .white
         titleLabel.numberOfLines = 2
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         controls.addSubview(titleLabel)
 
-        subtitleLabel.font = .systemFont(ofSize: 11)
+        subtitleLabel.font = Theme.font(ofSize: 11)
         subtitleLabel.textColor = UIColor(white: 1, alpha: 0.65)
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
         controls.addSubview(subtitleLabel)
 
-        platformPill.font = .systemFont(ofSize: 10, weight: .semibold)
+        platformPill.font = Theme.font(ofSize: 10, weight: .semibold)
         platformPill.textColor = .white
         platformPill.backgroundColor = Theme.accent(for: mode)
         platformPill.textAlignment = .center
@@ -184,7 +184,7 @@ final class PlayerViewController: UIViewController {
         spinner.translatesAutoresizingMaskIntoConstraints = false
         controls.addSubview(spinner)
 
-        errorLabel.font = .systemFont(ofSize: 13)
+        errorLabel.font = Theme.font(ofSize: 13)
         errorLabel.textColor = UIColor(white: 1, alpha: 0.75)
         errorLabel.numberOfLines = 3
         errorLabel.textAlignment = .center
@@ -194,7 +194,7 @@ final class PlayerViewController: UIViewController {
 
         retryButton.setTitle("重试", for: .normal)
         retryButton.setTitleColor(.white, for: .normal)
-        retryButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
+        retryButton.titleLabel?.font = Theme.font(ofSize: 13, weight: .semibold)
         retryButton.backgroundColor = Theme.accent(for: mode)
         retryButton.layer.cornerRadius = 16
         retryButton.contentEdgeInsets = UIEdgeInsets(top: 7, left: 18, bottom: 7, right: 18)

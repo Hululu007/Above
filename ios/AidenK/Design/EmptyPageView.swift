@@ -14,13 +14,13 @@ final class EmptyPageView: UIView {
 
         let titleLabel = UILabel()
         titleLabel.text = title
-        titleLabel.font = .systemFont(ofSize: 22, weight: .bold)
+        titleLabel.font = Theme.font(ofSize: 22, weight: .bold)
         titleLabel.textColor = Theme.textPrimary
         titleLabel.textAlignment = .center
 
         let detailLabel = UILabel()
         detailLabel.text = detail
-        detailLabel.font = .systemFont(ofSize: 14)
+        detailLabel.font = Theme.font(ofSize: 14)
         detailLabel.textColor = Theme.textSecondary
         detailLabel.textAlignment = .center
         detailLabel.numberOfLines = 0
@@ -41,7 +41,7 @@ final class EmptyPageView: UIView {
         if action != nil {
             let button = UIButton(type: .system)
             button.setTitle(actionTitle, for: .normal)
-            button.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+            button.titleLabel?.font = Theme.font(ofSize: 15, weight: .semibold)
             button.setTitleColor(.white, for: .normal)
             button.backgroundColor = Theme.accent
             button.layer.cornerRadius = 20

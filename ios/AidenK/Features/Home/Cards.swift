@@ -44,12 +44,12 @@ final class PosterCell: UICollectionViewCell {
         platformDot.translatesAutoresizingMaskIntoConstraints = false
         platformPill.addSubview(platformDot)
 
-        platformLabel.font = .systemFont(ofSize: 10, weight: .semibold)
+        platformLabel.font = Theme.font(ofSize: 10, weight: .semibold)
         platformLabel.textColor = .white
         platformLabel.translatesAutoresizingMaskIntoConstraints = false
         platformPill.addSubview(platformLabel)
 
-        badge.font = .systemFont(ofSize: 10, weight: .semibold)
+        badge.font = Theme.font(ofSize: 10, weight: .semibold)
         badge.textColor = .white
         badge.textAlignment = .center
         badge.backgroundColor = UIColor(white: 0, alpha: 0.62)
@@ -58,13 +58,13 @@ final class PosterCell: UICollectionViewCell {
         badge.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(badge)
 
-        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        titleLabel.font = Theme.font(ofSize: 13, weight: .semibold)
         titleLabel.textColor = Theme.textPrimary
         titleLabel.numberOfLines = 2
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)
 
-        subtitleLabel.font = .systemFont(ofSize: 11, weight: .regular)
+        subtitleLabel.font = Theme.font(ofSize: 11, weight: .regular)
         subtitleLabel.textColor = Theme.textTertiary
         subtitleLabel.numberOfLines = 1
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -231,18 +231,18 @@ final class HeroCell: UICollectionViewCell {
         platformDot.translatesAutoresizingMaskIntoConstraints = false
         platformPill.addSubview(platformDot)
 
-        platformLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+        platformLabel.font = Theme.font(ofSize: 11, weight: .semibold)
         platformLabel.textColor = .white
         platformLabel.translatesAutoresizingMaskIntoConstraints = false
         platformPill.addSubview(platformLabel)
 
-        titleLabel.font = .systemFont(ofSize: 26, weight: .heavy)
+        titleLabel.font = Theme.font(ofSize: 26, weight: .heavy)
         titleLabel.textColor = .white
         titleLabel.numberOfLines = 2
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)
 
-        subtitleLabel.font = .systemFont(ofSize: 12, weight: .regular)
+        subtitleLabel.font = Theme.font(ofSize: 12, weight: .regular)
         subtitleLabel.textColor = UIColor(white: 1, alpha: 0.72)
         subtitleLabel.numberOfLines = 1
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -259,7 +259,7 @@ final class HeroCell: UICollectionViewCell {
         playPill.addSubview(playIcon)
 
         playLabel.text = "立即播放"
-        playLabel.font = .systemFont(ofSize: 12, weight: .bold)
+        playLabel.font = Theme.font(ofSize: 12, weight: .bold)
         playLabel.textColor = .black
         playLabel.translatesAutoresizingMaskIntoConstraints = false
         playPill.addSubview(playLabel)
@@ -335,12 +335,12 @@ final class SectionHeaderView: UICollectionReusableView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        titleLabel.font = .systemFont(ofSize: 17, weight: .bold)
+        titleLabel.font = Theme.font(ofSize: 17, weight: .bold)
         titleLabel.textColor = Theme.textPrimary
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleLabel)
 
-        subtitleLabel.font = .systemFont(ofSize: 11, weight: .regular)
+        subtitleLabel.font = Theme.font(ofSize: 11, weight: .regular)
         subtitleLabel.textColor = Theme.textTertiary
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(subtitleLabel)
@@ -366,7 +366,7 @@ final class SectionHeaderView: UICollectionReusableView {
 func makeChip(title: String, selected: Bool, accent: UIColor, target: Any?, action: Selector) -> UIButton {
     let button = UIButton(type: .custom)
     button.setTitle(title, for: .normal)
-    button.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
+    button.titleLabel?.font = Theme.font(ofSize: 13, weight: .semibold)
     button.contentEdgeInsets = UIEdgeInsets(top: 7, left: 15, bottom: 7, right: 15)
     button.layer.cornerRadius = 16
     button.layer.cornerCurve = .continuous

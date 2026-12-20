@@ -76,21 +76,21 @@ final class DetailViewController: UIViewController {
         body.layoutMargins = UIEdgeInsets(top: 0, left: 20, bottom: 40, right: 20)
         contentStack.addArrangedSubview(body)
 
-        titleLabel.font = .systemFont(ofSize: 25, weight: .heavy)
+        titleLabel.font = Theme.font(ofSize: 25, weight: .heavy)
         titleLabel.textColor = Theme.textPrimary
         titleLabel.numberOfLines = 2
 
-        metaLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        metaLabel.font = Theme.font(ofSize: 13, weight: .medium)
         metaLabel.textColor = Theme.textSecondary
         metaLabel.numberOfLines = 2
 
-        tagLabel.font = .systemFont(ofSize: 12)
+        tagLabel.font = Theme.font(ofSize: 12)
         tagLabel.textColor = Theme.textTertiary
         tagLabel.numberOfLines = 2
 
         playButton.setTitle("  立即播放", for: .normal)
         playButton.setImage(UIImage(systemName: "play.fill"), for: .normal)
-        playButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .bold)
+        playButton.titleLabel?.font = Theme.font(ofSize: 16, weight: .bold)
         playButton.tintColor = .white
         playButton.setTitleColor(.white, for: .normal)
         playButton.backgroundColor = Theme.accent(for: mode)
@@ -99,13 +99,13 @@ final class DetailViewController: UIViewController {
         playButton.heightAnchor.constraint(equalToConstant: 46).isActive = true
         playButton.addTarget(self, action: #selector(playTapped), for: .touchUpInside)
 
-        descriptionLabel.font = .systemFont(ofSize: 14)
+        descriptionLabel.font = Theme.font(ofSize: 14)
         descriptionLabel.textColor = Theme.textSecondary
         descriptionLabel.numberOfLines = 0
         descriptionLabel.text = card.subtitle
 
         episodesTitle.text = "选集"
-        episodesTitle.font = .systemFont(ofSize: 17, weight: .bold)
+        episodesTitle.font = Theme.font(ofSize: 17, weight: .bold)
         episodesTitle.textColor = Theme.textPrimary
 
         episodesScroll.showsHorizontalScrollIndicator = false
@@ -124,7 +124,7 @@ final class DetailViewController: UIViewController {
         ])
 
         relatedTitle.text = "相关推荐"
-        relatedTitle.font = .systemFont(ofSize: 17, weight: .bold)
+        relatedTitle.font = Theme.font(ofSize: 17, weight: .bold)
         relatedTitle.textColor = Theme.textPrimary
 
         relatedScroll.showsHorizontalScrollIndicator = false
@@ -185,7 +185,7 @@ final class DetailViewController: UIViewController {
         CATransaction.commit()
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 
     private func applyCard() {
         backdrop.setImage(CoreAPI.shared.imageURL(raw: card.cover, source: card.source))
@@ -264,7 +264,7 @@ final class DetailViewController: UIViewController {
         for episode in episodes.prefix(200) {
             let button = UIButton(type: .custom)
             button.setTitle("\(episode.index + 1)", for: .normal)
-            button.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
+            button.titleLabel?.font = Theme.font(ofSize: 13, weight: .medium)
             button.setTitleColor(Theme.textPrimary, for: .normal)
             button.backgroundColor = Theme.chip
             button.layer.cornerRadius = 8
@@ -295,7 +295,7 @@ final class DetailViewController: UIViewController {
 
             let label = UILabel()
             label.text = item.displayTitle
-            label.font = .systemFont(ofSize: 11, weight: .medium)
+            label.font = Theme.font(ofSize: 11, weight: .medium)
             label.textColor = Theme.textSecondary
             label.numberOfLines = 2
             label.translatesAutoresizingMaskIntoConstraints = false
