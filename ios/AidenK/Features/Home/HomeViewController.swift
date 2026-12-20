@@ -471,7 +471,7 @@ final class HomeViewController: UIViewController {
     private func refreshPlatformBar() {
         platformStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let allSelected = selectedPlatform == nil
-        platformStack.addArrangedSubview(makeChip(title: "全部", selected: allSelected, accent: Theme.accent, target: self, action: #selector(selectAllPlatforms)))
+        platformStack.addArrangedSubview(makeChip(title: "全部", selected: allSelected, accent: Theme.appAccent, target: self, action: #selector(selectAllPlatforms)))
         for platform in platforms {
             let chip = makeChip(title: platform.title, selected: selectedPlatform?.id == platform.id, accent: platform.accent, target: self, action: #selector(selectPlatform(_:)))
             chip.accessibilityIdentifier = platform.id
@@ -669,7 +669,7 @@ final class NoticeCell: UICollectionViewCell {
 
         actionButton.titleLabel?.font = Theme.font(ofSize: 12, weight: .semibold)
         actionButton.setTitleColor(.white, for: .normal)
-        actionButton.backgroundColor = Theme.accent
+        actionButton.backgroundColor = Theme.appAccent
         actionButton.layer.cornerRadius = 14
         actionButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
         actionButton.addTarget(self, action: #selector(tapped), for: .touchUpInside)

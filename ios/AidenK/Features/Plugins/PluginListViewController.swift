@@ -388,7 +388,7 @@ extension PluginListViewController: UITableViewDataSource, UITableViewDelegate {
             label.text = "安装"
         }
         label.font = Theme.font(ofSize: 13, weight: .semibold)
-        label.textColor = plugin.isInstalled ? Theme.textTertiary : Theme.accent
+        label.textColor = plugin.isInstalled ? Theme.textTertiary : Theme.appAccent
         label.sizeToFit()
         return label
     }

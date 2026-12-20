@@ -67,7 +67,7 @@ enum Theme {
         light: UIColor(hex: 0x0F172A, alpha: 0.09)
     )
 
-    static let accent = UIColor { _ in
+    static let appAccent = UIColor { _ in
         if let custom = AppearanceStore.shared.customAccent { return custom }
         return Theme.douyin
     }
@@ -156,7 +156,7 @@ enum Theme {
         case "kanju": return kanju
         case "weibo": return weibo
         case "douban": return douban
-        default: return accent
+        default: return appAccent
         }
     }
 

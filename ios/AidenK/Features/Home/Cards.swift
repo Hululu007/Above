@@ -77,7 +77,7 @@ final class PosterCell: UICollectionViewCell {
         progressTrack.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(progressTrack)
 
-        progressFill.backgroundColor = Theme.accent
+        progressFill.backgroundColor = Theme.appAccent
         progressFill.layer.cornerRadius = 1
         progressFill.translatesAutoresizingMaskIntoConstraints = false
         progressTrack.addSubview(progressFill)

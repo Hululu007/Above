@@ -43,7 +43,7 @@ final class EmptyPageView: UIView {
             button.setTitle(actionTitle, for: .normal)
             button.titleLabel?.font = Theme.font(ofSize: 15, weight: .semibold)
             button.setTitleColor(.white, for: .normal)
-            button.backgroundColor = Theme.accent
+            button.backgroundColor = Theme.appAccent
             button.layer.cornerRadius = 20
             button.layer.cornerCurve = .continuous
             button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 22, bottom: 0, right: 22)

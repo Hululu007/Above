@@ -41,7 +41,7 @@ final class SubscriptionViewController: UIViewController {
         field.translatesAutoresizingMaskIntoConstraints = false
         field.backgroundColor = Theme.chip
         field.textColor = Theme.textPrimary
-        field.tintColor = Theme.accent
+        field.tintColor = Theme.appAccent
         field.font = Theme.font(ofSize: 13)
         field.keyboardType = .URL
         field.autocapitalizationType = .none
@@ -63,7 +63,7 @@ final class SubscriptionViewController: UIViewController {
         add.setTitle("添加", for: .normal)
         add.titleLabel?.font = Theme.font(ofSize: 14, weight: .semibold)
         add.setTitleColor(.white, for: .normal)
-        add.backgroundColor = Theme.accent
+        add.backgroundColor = Theme.appAccent
         add.layer.cornerRadius = 10
         add.layer.cornerCurve = .continuous
         add.translatesAutoresizingMaskIntoConstraints = false

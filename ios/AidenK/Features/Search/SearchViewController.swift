@@ -48,7 +48,7 @@ final class SearchViewController: UIViewController {
         searchBar.placeholder = "搜索各平台内容"
         searchBar.searchBarStyle = .minimal
         searchBar.backgroundImage = UIImage()
-        searchBar.tintColor = Theme.accent
+        searchBar.tintColor = Theme.appAccent
         searchBar.searchTextField.backgroundColor = Theme.chip
         searchBar.searchTextField.textColor = Theme.textPrimary
         searchBar.searchTextField.font = Theme.font(ofSize: 15)
@@ -152,7 +152,7 @@ final class SearchViewController: UIViewController {
                 hotStack.addArrangedSubview(newRow)
                 row = newRow
             }
-            let chip = makeChip(title: word, selected: false, accent: Theme.accent, target: self, action: #selector(hotTapped(_:)))
+            let chip = makeChip(title: word, selected: false, accent: Theme.appAccent, target: self, action: #selector(hotTapped(_:)))
             chip.accessibilityIdentifier = word
             row?.addArrangedSubview(chip)
         }

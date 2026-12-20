@@ -111,7 +111,7 @@ final class AppearanceViewController: UIViewController {
     }
 
     private func buildMode() {
-        modeControl.selectedSegmentTintColor = Theme.accent
+        modeControl.selectedSegmentTintColor = Theme.appAccent
         modeControl.setTitleTextAttributes([
             .foregroundColor: UIColor.white,
             .font: Theme.font(ofSize: 12, weight: .semibold)
@@ -130,7 +130,7 @@ final class AppearanceViewController: UIViewController {
 
     private func buildAccent() {
         accentWell.supportsAlpha = false
-        accentWell.selectedColor = AppearanceStore.shared.customAccent ?? Theme.accent
+        accentWell.selectedColor = AppearanceStore.shared.customAccent ?? Theme.appAccent
         accentWell.addTarget(self, action: #selector(accentChanged), for: .valueChanged)
         accentWell.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -153,7 +153,7 @@ final class AppearanceViewController: UIViewController {
     }
 
     private func buildNavigation() {
-        navSwitch.onTintColor = Theme.accent
+        navSwitch.onTintColor = Theme.appAccent
         navSwitch.addTarget(self, action: #selector(navToggleChanged(_:)), for: .valueChanged)
 
         let switchRow = AppearanceRow(title: "自定义导航内容")
@@ -310,8 +310,8 @@ final class AppearanceViewController: UIViewController {
 
     private func refreshAll() {
         modeControl.selectedSegmentIndex = AppearanceMode.allCases.firstIndex(of: AppearanceStore.shared.mode) ?? 0
-        modeControl.selectedSegmentTintColor = Theme.accent
-        navSwitch.onTintColor = Theme.accent
+        modeControl.selectedSegmentTintColor = Theme.appAccent
+        navSwitch.onTintColor = Theme.appAccent
         navSwitch.isOn = NavPreferences.shared.customEnabled
         refreshNavigation()
         refreshVisualTheme()
@@ -344,7 +344,7 @@ final class AppearanceViewController: UIViewController {
     }
 
     private func refreshAccent() {
-        accentWell.selectedColor = AppearanceStore.shared.customAccent ?? Theme.accent
+        accentWell.selectedColor = AppearanceStore.shared.customAccent ?? Theme.appAccent
         accentResetRow.isEnabled = AppearanceStore.shared.customAccent != nil
         accentResetRow.alpha = AppearanceStore.shared.customAccent != nil ? 1 : 0.45
     }
@@ -598,7 +598,7 @@ private final class AppearanceSliderRow: UIView {
 
         slider.minimumValue = Float(range.lowerBound)
         slider.maximumValue = Float(range.upperBound)
-        slider.minimumTrackTintColor = Theme.accent
+        slider.minimumTrackTintColor = Theme.appAccent
         slider.maximumTrackTintColor = Theme.separator
         slider.addTarget(self, action: #selector(changed), for: .valueChanged)
 
@@ -735,14 +735,14 @@ private final class AppearanceThemeCard: UIControl {
 
     private func updateStyle() {
         backgroundColor = isChosen
-            ? Theme.accent.withAlphaComponent(0.14)
+            ? Theme.appAccent.withAlphaComponent(0.14)
             : Theme.elevated
         layer.borderWidth = isChosen ? 2 : 1
-        layer.borderColor = (isChosen ? Theme.accent : Theme.separator)
+        layer.borderColor = (isChosen ? Theme.appAccent : Theme.separator)
             .resolvedColor(with: traitCollection).cgColor
         let symbol = isChosen ? "checkmark.circle.fill" : "circle"
         icon.image = UIImage(systemName: symbol)
-        icon.tintColor = isChosen ? Theme.accent : Theme.textTertiary
+        icon.tintColor = isChosen ? Theme.appAccent : Theme.textTertiary
     }
 }
 
@@ -813,7 +813,7 @@ private final class AppearancePresetTile: UIControl {
 
     private func updateStyle() {
         swatch.layer.borderWidth = isChosen ? 2 : 1
-        swatch.layer.borderColor = (isChosen ? Theme.accent : Theme.separator)
+        swatch.layer.borderColor = (isChosen ? Theme.appAccent : Theme.separator)
             .resolvedColor(with: traitCollection).cgColor
         name.textColor = isChosen ? Theme.textPrimary : Theme.textTertiary
     }
@@ -895,7 +895,7 @@ private final class AppearancePreviewCard: UIView {
             let label = UILabel()
             label.text = item.title
             label.font = Theme.font(ofSize: 9, weight: .semibold)
-            label.textColor = index == 0 ? Theme.accent : UIColor(white: 1, alpha: 0.84)
+            label.textColor = index == 0 ? Theme.appAccent : UIColor(white: 1, alpha: 0.84)
             label.textAlignment = .center
             navStack.addArrangedSubview(label)
         }

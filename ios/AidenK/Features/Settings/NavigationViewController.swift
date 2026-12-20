@@ -111,7 +111,7 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
             cell.textLabel?.text = "自定义导航内容"
             let toggle = UISwitch()
             toggle.isOn = prefs.customEnabled
-            toggle.onTintColor = Theme.accent
+            toggle.onTintColor = Theme.appAccent
             toggle.addTarget(self, action: #selector(toggleCustom(_:)), for: .valueChanged)
             cell.accessoryView = toggle
         case 1:
@@ -127,13 +127,13 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
             let add = UILabel()
             add.text = prefs.customEnabled ? "加入" : "已关闭"
             add.font = Theme.font(ofSize: 12, weight: .medium)
-            add.textColor = prefs.customEnabled ? Theme.accent : Theme.textTertiary
+            add.textColor = prefs.customEnabled ? Theme.appAccent : Theme.textTertiary
             add.sizeToFit()
             cell.accessoryView = add
             cell.selectionStyle = prefs.customEnabled ? .default : .none
         default:
             cell.textLabel?.text = "恢复默认"
-            cell.textLabel?.textColor = Theme.accent
+            cell.textLabel?.textColor = Theme.appAccent
             cell.selectionStyle = .default
         }
         return cell

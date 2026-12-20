@@ -200,7 +200,7 @@ final class PlatformCatalog {
                 title: title,
                 tagline: group,
                 defaultChannel: "home",
-                accent: Self.color(mode.accentColor) ?? Theme.accent,
+                accent: Self.color(mode.accentColor) ?? Theme.appAccent,
                 isPlugin: true,
                 supportsSearch: caps.isEmpty || caps.contains("search"),
                 iconURL: Self.clean(mode.id).map { "/api/v1/modes/\($0)/icon" }

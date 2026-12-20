@@ -136,7 +136,7 @@ final class StartupFailureViewController: UIViewController {
         retry.setTitle("重新启动", for: .normal)
         retry.titleLabel?.font = Theme.font(ofSize: 15, weight: .semibold)
         retry.setTitleColor(.white, for: .normal)
-        retry.backgroundColor = Theme.accent
+        retry.backgroundColor = Theme.appAccent
         retry.layer.cornerRadius = 22
         retry.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)
         retry.heightAnchor.constraint(equalToConstant: 44).isActive = true

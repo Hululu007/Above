@@ -7,7 +7,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // The Go core starts as soon as the scene is up; the splash keeps the
         // user company while it binds its loopback listener.
         UINavigationBar.appearance().tintColor = Theme.textPrimary
-        UITabBar.appearance().tintColor = Theme.accent
+        UITabBar.appearance().tintColor = Theme.appAccent
         return true
     }
 
