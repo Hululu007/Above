@@ -12,7 +12,7 @@ fi
 
 VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\}.*/\1/p' ios/project.yml | head -1)"
 BUILD="${GITHUB_RUN_NUMBER:-1}"
-VERSION="${VERSION:-2.0.0}"
+VERSION="${VERSION:-1.0.1}"
 
 echo "Above $VERSION ($BUILD)"
 
