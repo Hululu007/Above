@@ -41,8 +41,9 @@ final class NavPreferences {
     private(set) var customEnabled: Bool
     private(set) var visibleIDs: [String]
 
+    /// 自定义导航内容已经从设置里移除；壳只使用固定的默认入口。
     var visibleItems: [NavItem] {
-        visibleIDs.compactMap { NavCatalog.item($0) }
+        NavCatalog.defaultIDs.compactMap { NavCatalog.item($0) }
     }
 
     var canSelectMore: Bool { visibleIDs.count < NavCatalog.all.count }

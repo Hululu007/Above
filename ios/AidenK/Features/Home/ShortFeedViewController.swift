@@ -126,12 +126,22 @@ final class ShortFeedViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         playerLayer.frame = view.bounds
+        applyItemSize()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // The Home container may only resolve its height after the first
+        // layout pass; re-apply the page size before paging is used.
+        applyItemSize()
+    }
+
+    private func applyItemSize() {
         let size = collectionView.bounds.size
-        if size.width > 0, size.height > 0,
-           flow.itemSize != size {
-            flow.itemSize = size
-            flow.invalidateLayout()
-        }
+        guard size.width > 0, size.height > 0, flow.itemSize != size else { return }
+        flow.itemSize = size
+        flow.invalidateLayout()
+        collectionView.collectionViewLayout.invalidateLayout()
     }
 
     func update(cards: [MediaCard]) {

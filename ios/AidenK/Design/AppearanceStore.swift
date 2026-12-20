@@ -162,8 +162,9 @@ final class AppearanceStore {
         preset = BackgroundPreset(rawValue: raw) ?? .deepSpace
         let modeRaw = defaults.string(forKey: Keys.mode) ?? AppearanceMode.dark.rawValue
         mode = AppearanceMode(rawValue: modeRaw) ?? .dark
-        let visualRaw = defaults.string(forKey: Keys.visualTheme) ?? AppVisualTheme.obsidian.rawValue
-        visualTheme = AppVisualTheme(rawValue: visualRaw) ?? .obsidian
+        // 旧版设置里可能存着曜石；现在只保留玻璃风格，旧值直接迁移。
+        visualTheme = .liquidGlass
+        defaults.set(visualTheme.rawValue, forKey: Keys.visualTheme)
         customAccent = (defaults.string(forKey: Keys.accent)).flatMap(UIColor.fromHexString)
         let storedDim = defaults.object(forKey: Keys.dim) as? Double
         let storedBlur = defaults.object(forKey: Keys.blur) as? Double
@@ -233,7 +234,7 @@ final class AppearanceStore {
     func reset() {
         preset = .deepSpace
         mode = .dark
-        visualTheme = .obsidian
+        visualTheme = .liquidGlass
         customAccent = nil
         photo = nil
         dim = 0.30

@@ -9,6 +9,7 @@ final class SidebarView: UIView {
     var onSelectPage: ((Int) -> Void)?
     var onSelectPlatform: ((String) -> Void)?
     var onShowAllPlatforms: (() -> Void)?
+    var onCollapse: (() -> Void)?
 
     private let scroll = UIScrollView()
     private let stack = UIStackView()
@@ -158,6 +159,19 @@ final class SidebarView: UIView {
 
         row.addArrangedSubview(icon)
         row.addArrangedSubview(labels)
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        row.addArrangedSubview(spacer)
+        let collapse = UIButton(type: .system)
+        collapse.setImage(UIImage(systemName: "sidebar.left"), for: .normal)
+        collapse.tintColor = Theme.textSecondary
+        collapse.backgroundColor = Theme.elevated
+        collapse.layer.cornerRadius = 8
+        collapse.translatesAutoresizingMaskIntoConstraints = false
+        collapse.widthAnchor.constraint(equalToConstant: 30).isActive = true
+        collapse.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        collapse.addTarget(self, action: #selector(tappedCollapse), for: .touchUpInside)
+        row.addArrangedSubview(collapse)
         return row
     }
 
@@ -294,6 +308,10 @@ final class SidebarView: UIView {
 
     @objc private func tappedAllPlatforms() {
         onShowAllPlatforms?()
+    }
+
+    @objc private func tappedCollapse() {
+        onCollapse?()
     }
 
     var anchorView: UIView { popoverSource ?? self }

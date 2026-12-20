@@ -18,7 +18,11 @@ final class RootShellViewController: UIViewController {
     private var navBar: FloatingNavBar!
     private let sidebar = SidebarView()
     private var sidebarLeading: NSLayoutConstraint!
+    private var sidebarWidth: NSLayoutConstraint!
+    private let revealButton = UIButton(type: .system)
     private var sidebarLayout = false
+    private var sidebarCollapsed = UserDefaults.standard.bool(forKey: "Above.sidebar.collapsed")
+    private var appliedSidebarState: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -55,14 +59,33 @@ final class RootShellViewController: UIViewController {
             self?.select(0)
         }
         sidebar.onShowAllPlatforms = { [weak self] in self?.presentPlatformPanel() }
+        sidebar.onCollapse = { [weak self] in self?.setSidebarCollapsed(true) }
+        sidebarWidth = sidebar.widthAnchor.constraint(equalToConstant: SidebarView.width)
         NSLayoutConstraint.activate([
             sidebar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             sidebar.topAnchor.constraint(equalTo: view.topAnchor),
             sidebar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            sidebar.widthAnchor.constraint(equalToConstant: SidebarView.width)
+            sidebarWidth
         ])
         sidebarLeading = tabs.view.leadingAnchor.constraint(equalTo: view.leadingAnchor)
         sidebarLeading.isActive = true
+
+        revealButton.setImage(UIImage(systemName: "sidebar.right"), for: .normal)
+        revealButton.tintColor = Theme.textSecondary
+        revealButton.backgroundColor = Theme.elevated
+        revealButton.layer.cornerRadius = 10
+        revealButton.layer.borderWidth = 0.5
+        revealButton.layer.borderColor = Theme.separator.cgColor
+        revealButton.isHidden = true
+        revealButton.translatesAutoresizingMaskIntoConstraints = false
+        revealButton.addTarget(self, action: #selector(revealTapped), for: .touchUpInside)
+        view.addSubview(revealButton)
+        NSLayoutConstraint.activate([
+            revealButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            revealButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 10),
+            revealButton.widthAnchor.constraint(equalToConstant: 36),
+            revealButton.heightAnchor.constraint(equalToConstant: 36)
+        ])
 
         // Put the shared artwork inside the tab controller, above its opaque
         // container background but below the navigation stacks. This keeps the
@@ -117,7 +140,9 @@ final class RootShellViewController: UIViewController {
         clearNavigationContainerBackgrounds()
         updateLayoutMode()
         if navBar != nil { view.bringSubviewToFront(navBar) }
+        if sidebarLayout { navBar?.isHidden = true }
         view.bringSubviewToFront(sidebar)
+        view.bringSubviewToFront(revealButton)
     }
 
     /// UINavigationController wraps each page in private container views whose
@@ -240,6 +265,7 @@ final class RootShellViewController: UIViewController {
         navBar?.setSelected(index, animated: true)
         let isRoot = navs[index].viewControllers.count == 1
         navBar?.isHidden = sidebarLayout || !isRoot
+        if sidebarLayout { navBar?.isHidden = true }
         sidebar.setSelected(page: index)
         navs[index].setNavigationBarHidden(isRoot, animated: false)
         tabs.tabBar.isHidden = true
@@ -263,6 +289,8 @@ final class RootShellViewController: UIViewController {
         background.refresh()
         navBar?.refreshStyle()
         sidebar.refresh()
+        revealButton.backgroundColor = Theme.elevated
+        revealButton.layer.borderColor = Theme.separator.cgColor
         configureAllNavigationBars()
     }
 
@@ -284,10 +312,15 @@ final class RootShellViewController: UIViewController {
 
     private func updateLayoutMode() {
         let next = traitCollection.horizontalSizeClass == .regular && view.bounds.width >= 760
-        if next == sidebarLayout, sidebar.isHidden == !next { return }
+        let expanded = next && !sidebarCollapsed
+        let state = "\(next)-\(expanded)"
+        if appliedSidebarState == state { return }
+        appliedSidebarState = state
         sidebarLayout = next
-        sidebar.isHidden = !next
-        sidebarLeading.constant = next ? SidebarView.width : 0
+        sidebar.isHidden = !expanded
+        sidebarWidth.constant = expanded ? SidebarView.width : 0
+        sidebarLeading.constant = expanded ? SidebarView.width : 0
+        revealButton.isHidden = !next || expanded
         sidebar.refresh()
         for nav in navs {
             nav.additionalSafeAreaInsets.top = next ? 8 : 56
@@ -296,6 +329,17 @@ final class RootShellViewController: UIViewController {
             let isRoot = selected.viewControllers.count == 1
             navBar?.isHidden = next || !isRoot
         }
+        view.setNeedsLayout()
+    }
+
+    private func setSidebarCollapsed(_ collapsed: Bool) {
+        sidebarCollapsed = collapsed
+        UserDefaults.standard.set(collapsed, forKey: "Above.sidebar.collapsed")
+        updateLayoutMode()
+    }
+
+    @objc private func revealTapped() {
+        setSidebarCollapsed(false)
     }
 
     private func presentPlatformPanel() {

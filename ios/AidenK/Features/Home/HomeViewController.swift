@@ -573,7 +573,9 @@ final class HomeViewController: UIViewController {
     }
 
     private var usesSidebar: Bool {
-        traitCollection.horizontalSizeClass == .regular && view.bounds.width >= 760
+        // After the 250pt rail is subtracted, the content view is only ~570pt
+        // wide on an iPad. Gate on the regular size class, not the old 760pt.
+        traitCollection.horizontalSizeClass == .regular && view.bounds.width >= 500
     }
 
     private func updateBarLayout() {

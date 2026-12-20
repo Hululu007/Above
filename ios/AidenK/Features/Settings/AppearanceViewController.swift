@@ -12,10 +12,6 @@ final class AppearanceViewController: UIViewController {
     private let modeControl = UISegmentedControl(items: AppearanceMode.allCases.map(\.title))
     private let accentWell = UIColorWell()
     private let accentResetRow = AppearanceRow(title: "恢复默认强调色")
-    private let navSwitch = UISwitch()
-    private let navSummary = UILabel()
-    private let visualThemeRow = UIStackView()
-    private var visualThemeCards: [AppearanceThemeCard] = []
     private let presetRow = UIStackView()
     private let customImageSubtitle = UILabel()
     private let fontName = UILabel()
@@ -54,10 +50,8 @@ final class AppearanceViewController: UIViewController {
         ])
 
         buildPreview()
-        buildVisualTheme()
         buildMode()
         buildAccent()
-        buildNavigation()
         buildBackground()
         buildCustomImage()
         buildAdjust()
@@ -67,9 +61,6 @@ final class AppearanceViewController: UIViewController {
         observers.append(NotificationCenter.default.addObserver(
             forName: AppearanceStore.changed, object: nil, queue: .main
         ) { [weak self] _ in self?.refreshAll() })
-        observers.append(NotificationCenter.default.addObserver(
-            forName: NavPreferences.changed, object: nil, queue: .main
-        ) { [weak self] _ in self?.refreshNavigation() })
         observers.append(NotificationCenter.default.addObserver(
             forName: FontStore.changed, object: nil, queue: .main
         ) { [weak self] _ in self?.refreshFont() })
@@ -91,23 +82,6 @@ final class AppearanceViewController: UIViewController {
     private func buildPreview() {
         content.addArrangedSubview(preview)
         preview.heightAnchor.constraint(equalToConstant: 188).isActive = true
-    }
-
-    private func buildVisualTheme() {
-        visualThemeRow.axis = .horizontal
-        visualThemeRow.distribution = .fillEqually
-        visualThemeRow.spacing = 10
-
-        visualThemeCards = AppVisualTheme.allCases.map { theme in
-            let card = AppearanceThemeCard(theme: theme)
-            card.addTarget(self, action: #selector(visualThemeTapped(_:)), for: .touchUpInside)
-            visualThemeRow.addArrangedSubview(card)
-            return card
-        }
-
-        let card = AppearanceCard()
-        card.addArrangedSubview(visualThemeRow, inset: UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12))
-        content.addArrangedSubview(section("外观与背景", card, footer: "曜石手绘是磨砂手账质感；液态玻璃使用半透明材质和更轻的底栏。背景与颜色模式仍可单独设置。"))
     }
 
     private func buildMode() {
@@ -150,29 +124,6 @@ final class AppearanceViewController: UIViewController {
         card.addSeparator()
         card.addArrangedSubview(accentResetRow)
         content.addArrangedSubview(section("强调色", card, footer: "强调色会应用到按钮、选中态、滑块与导航高亮；不改变各平台自身的品牌色。"))
-    }
-
-    private func buildNavigation() {
-        navSwitch.onTintColor = Theme.appAccent
-        navSwitch.addTarget(self, action: #selector(navToggleChanged(_:)), for: .valueChanged)
-
-        let switchRow = AppearanceRow(title: "自定义导航内容")
-        switchRow.addAccessory(navSwitch)
-        switchRow.onTap = { [weak self] in self?.presentNavigation() }
-
-        navSummary.font = Theme.font(ofSize: 12)
-        navSummary.textColor = Theme.textTertiary
-        navSummary.textAlignment = .right
-        navSummary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let editRow = AppearanceRow(title: "显示内容与顺序", subtitle: "拖动排序 · 可自由增减")
-        editRow.addAccessory(navSummary)
-        editRow.onTap = { [weak self] in self?.presentNavigation() }
-
-        let card = AppearanceCard()
-        card.addArrangedSubview(switchRow)
-        card.addSeparator()
-        card.addArrangedSubview(editRow)
-        content.addArrangedSubview(section("导航栏", card, footer: "已合并显示内容与顺序；不再限制可显示的数量，修改会立即应用到顶部胶囊。"))
     }
 
     private func buildBackground() {
@@ -283,18 +234,8 @@ final class AppearanceViewController: UIViewController {
         refreshAll()
     }
 
-    @objc private func navToggleChanged(_ sender: UISwitch) {
-        NavPreferences.shared.setCustomEnabled(sender.isOn)
-        refreshNavigation()
-    }
-
     @objc private func presetTapped(_ sender: AppearancePresetTile) {
         AppearanceStore.shared.setPreset(sender.preset)
-        refreshAll()
-    }
-
-    @objc private func visualThemeTapped(_ sender: AppearanceThemeCard) {
-        AppearanceStore.shared.setVisualTheme(sender.theme)
         refreshAll()
     }
 
@@ -304,17 +245,9 @@ final class AppearanceViewController: UIViewController {
         refreshAll()
     }
 
-    private func presentNavigation() {
-        navigationController?.pushViewController(NavigationViewController(), animated: true)
-    }
-
     private func refreshAll() {
         modeControl.selectedSegmentIndex = AppearanceMode.allCases.firstIndex(of: AppearanceStore.shared.mode) ?? 0
         modeControl.selectedSegmentTintColor = Theme.appAccent
-        navSwitch.onTintColor = Theme.appAccent
-        navSwitch.isOn = NavPreferences.shared.customEnabled
-        refreshNavigation()
-        refreshVisualTheme()
         refreshAccent()
         refreshBackgroundTiles()
         refreshCardStyles()
@@ -323,23 +256,12 @@ final class AppearanceViewController: UIViewController {
         customImageSubtitle.text = AppearanceStore.shared.usesPhoto ? "当前使用自定义图片" : "当前使用预设背景"
         refreshFont()
         preview.refresh()
-    }
-
-    private func refreshNavigation() {
-        navSwitch.isOn = NavPreferences.shared.customEnabled
-        navSummary.text = NavPreferences.shared.visibleItems.map(\.title).joined(separator: " · ")
         preview.refreshNavigation()
     }
 
     private func refreshBackgroundTiles() {
         for case let tile as AppearancePresetTile in presetRow.arrangedSubviews {
             tile.isChosen = tile.preset == AppearanceStore.shared.preset
-        }
-    }
-
-    private func refreshVisualTheme() {
-        for card in visualThemeCards {
-            card.isChosen = card.theme == AppearanceStore.shared.visualTheme
         }
     }
 
@@ -891,7 +813,7 @@ private final class AppearancePreviewCard: UIView {
 
     func refreshNavigation() {
         navStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for (index, item) in NavPreferences.shared.visibleItems.enumerated() {
+        for (index, item) in NavCatalog.defaultIDs.compactMap({ NavCatalog.item($0) }).enumerated() {
             let label = UILabel()
             label.text = item.title
             label.font = Theme.font(ofSize: 9, weight: .semibold)
