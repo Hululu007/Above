@@ -144,7 +144,9 @@ extension SubscriptionViewController: UITableViewDataSource, UITableViewDelegate
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "subscription")
         cell.backgroundColor = Theme.elevated
+        cell.textLabel?.font = Theme.font(ofSize: 15, weight: .medium)
         cell.textLabel?.textColor = Theme.textPrimary
+        cell.detailTextLabel?.font = Theme.font(ofSize: 12)
         cell.detailTextLabel?.textColor = Theme.textTertiary
         cell.detailTextLabel?.numberOfLines = 2
         cell.selectionStyle = .none

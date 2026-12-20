@@ -318,7 +318,9 @@ extension PluginListViewController: UITableViewDataSource, UITableViewDelegate {
         let cell = tableView.dequeueReusableCell(withIdentifier: "plugin")
             ?? UITableViewCell(style: .subtitle, reuseIdentifier: "plugin")
         cell.backgroundColor = Theme.elevated
+        cell.textLabel?.font = Theme.font(ofSize: 15, weight: .medium)
         cell.textLabel?.textColor = Theme.textPrimary
+        cell.detailTextLabel?.font = Theme.font(ofSize: 12)
         cell.detailTextLabel?.textColor = Theme.textTertiary
         cell.detailTextLabel?.numberOfLines = 2
         cell.accessoryView = nil

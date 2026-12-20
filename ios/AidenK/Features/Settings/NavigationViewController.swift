@@ -83,7 +83,9 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
         cell.backgroundColor = Theme.elevated
+        cell.textLabel?.font = Theme.font(ofSize: 15, weight: .medium)
         cell.textLabel?.textColor = Theme.textPrimary
+        cell.detailTextLabel?.font = Theme.font(ofSize: 12)
         cell.detailTextLabel?.textColor = Theme.textTertiary
         cell.accessoryView = nil
         cell.accessoryType = .none

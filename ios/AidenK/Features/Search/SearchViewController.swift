@@ -51,9 +51,13 @@ final class SearchViewController: UIViewController {
         searchBar.tintColor = Theme.accent
         searchBar.searchTextField.backgroundColor = Theme.chip
         searchBar.searchTextField.textColor = Theme.textPrimary
+        searchBar.searchTextField.font = Theme.font(ofSize: 15)
         searchBar.searchTextField.attributedPlaceholder = NSAttributedString(
             string: "搜索各平台内容",
-            attributes: [.foregroundColor: Theme.textTertiary]
+            attributes: [
+                .foregroundColor: Theme.textTertiary,
+                .font: Theme.font(ofSize: 15)
+            ]
         )
         searchBar.searchTextField.layer.cornerRadius = 12
         searchBar.searchTextField.layer.cornerCurve = .continuous

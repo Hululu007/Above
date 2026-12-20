@@ -109,8 +109,14 @@ final class AppearanceViewController: UIViewController {
 
     private func buildMode() {
         modeControl.selectedSegmentTintColor = Theme.accent
-        modeControl.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
-        modeControl.setTitleTextAttributes([.foregroundColor: Theme.textSecondary], for: .normal)
+        modeControl.setTitleTextAttributes([
+            .foregroundColor: UIColor.white,
+            .font: Theme.font(ofSize: 12, weight: .semibold)
+        ], for: .selected)
+        modeControl.setTitleTextAttributes([
+            .foregroundColor: Theme.textSecondary,
+            .font: Theme.font(ofSize: 12, weight: .medium)
+        ], for: .normal)
         modeControl.addTarget(self, action: #selector(modeChanged), for: .valueChanged)
         modeControl.heightAnchor.constraint(equalToConstant: 36).isActive = true
 
