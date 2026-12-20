@@ -21,6 +21,16 @@
 - **插件**：内核自带插件体系（manifest + TypeScript 钩子）。「我的 → 插件管理」可以从插件市场一键安装，也可以贴 `.zip` / `.mdp` / bundle JSON 直链或从「文件」里导入；装好后插件作为新平台出现在首页平台栏，并参与搜索；左滑卸载。内置插件（懂片帝、微信读书）只展示、不卸载，也不占平台栏。
 - **我的**：外观与主题、平台登录态（抖音扫码 / 导入 Cookie，红果与人免登录）、插件管理、清除封面缓存、内核状态。
 
+## SideStore 源
+
+在 SideStore → Sources → + 添加：
+
+```
+https://raw.githubusercontent.com/Xg-ju/Above/sidestore/source.json
+```
+
+源 JSON 在 `sidestore` 分支维护；每次发布新 Release 后，把新版本插到 `apps[0].versions` 最前面即可让 SideStore 检查到更新。
+
 ## 构建
 
 没有 Mac 也能出包：推到 GitHub 后 Actions 自动在 `macos-26` 上构建未签名 IPA，并发布成 Release。
