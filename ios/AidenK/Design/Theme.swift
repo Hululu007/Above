@@ -26,97 +26,95 @@ enum Theme {
         }
     }
 
+    // MARK: - MyDouyin canvas & surfaces
+    // Porcelain light / Black Hole dark. The shared artwork remains available
+    // underneath, so the surfaces are opaque enough to read like MyDouyin cards
+    // but not a flat pure black or pure white slab.
     static let background = skinDynamic(
-        dark: UIColor(hex: 0x08080B), light: UIColor(hex: 0xF4F4F7),
-        glassDark: UIColor(hex: 0x081210), glassLight: UIColor(hex: 0xF1F7F3)
+        dark: UIColor(hex: 0x000000), light: UIColor(hex: 0xF5F7FB),
+        glassDark: UIColor(hex: 0x07100F), glassLight: UIColor(hex: 0xF1F7F3)
     )
-    // Surfaces stay translucent in both skins. The background must remain
-    // visible through cards; opaque black/white cards made the chosen artwork
-    // look broken and also made the light mode read as a flat white sheet.
     static let elevated = skinDynamic(
-        dark: UIColor(hex: 0x121217, alpha: 0.78), light: UIColor(white: 1, alpha: 0.72),
+        dark: UIColor(hex: 0x15161C, alpha: 0.96), light: UIColor(hex: 0xFFFFFF, alpha: 0.96),
         glassDark: UIColor(white: 1, alpha: 0.075), glassLight: UIColor(white: 1, alpha: 0.58)
     )
     static let card = skinDynamic(
-        dark: UIColor(hex: 0x1A1A21, alpha: 0.84), light: UIColor(white: 1, alpha: 0.84),
+        dark: UIColor(hex: 0x1F2028, alpha: 0.96), light: UIColor(hex: 0xEDF1F7, alpha: 0.96),
         glassDark: UIColor(white: 1, alpha: 0.095), glassLight: UIColor(white: 1, alpha: 0.68)
     )
     static let chip = skinDynamic(
-        dark: UIColor(hex: 0x22222B), light: UIColor(hex: 0xEBEBF0),
+        dark: UIColor(hex: 0x181920), light: UIColor(hex: 0xE4E7EE),
         glassDark: UIColor(white: 1, alpha: 0.14), glassLight: UIColor(white: 0, alpha: 0.06)
     )
     static let separator = skinDynamic(
-        dark: UIColor(white: 1, alpha: 0.08), light: UIColor(white: 0, alpha: 0.08),
+        dark: UIColor(white: 1, alpha: 0.10), light: UIColor(hex: 0x0F172A, alpha: 0.08),
         glassDark: UIColor(white: 1, alpha: 0.16), glassLight: UIColor(white: 0, alpha: 0.10)
     )
-    static let textPrimary = dynamic(dark: UIColor(white: 1, alpha: 0.96), light: UIColor(hex: 0x111114))
-    static let textSecondary = dynamic(dark: UIColor(white: 1, alpha: 0.64), light: UIColor(hex: 0x5A5A64))
-    static let textTertiary = dynamic(dark: UIColor(white: 1, alpha: 0.42), light: UIColor(hex: 0x8C8C96))
+    static let textPrimary = dynamic(
+        dark: UIColor(white: 1, alpha: 0.94),
+        light: UIColor(hex: 0x11141E, alpha: 0.94)
+    )
+    static let textSecondary = dynamic(
+        dark: UIColor(white: 1, alpha: 0.58),
+        light: UIColor(hex: 0x11141E, alpha: 0.58)
+    )
+    static let textTertiary = dynamic(
+        dark: UIColor(white: 1, alpha: 0.36),
+        light: UIColor(hex: 0x11141E, alpha: 0.40)
+    )
+    static let cardShadow = dynamic(
+        dark: UIColor.clear,
+        light: UIColor(hex: 0x0F172A, alpha: 0.09)
+    )
+
     static let accent = UIColor { _ in
         if let custom = AppearanceStore.shared.customAccent { return custom }
-        return AppearanceStore.shared.visualTheme.isGlass
-            ? UIColor(hex: 0xB6F36B)
-            : UIColor(hex: 0xFF3B5C)
+        return Theme.douyin
     }
 
     static let navBackground = skinDynamic(
-        dark: UIColor(hex: 0x1B1B1E).withAlphaComponent(0.96),
+        dark: UIColor(hex: 0x15161C, alpha: 0.94),
         light: UIColor(white: 1, alpha: 0.94),
         glassDark: UIColor(white: 1, alpha: 0.10),
         glassLight: UIColor(white: 1, alpha: 0.58)
     )
     static let navBorder = skinDynamic(
-        dark: UIColor(white: 1, alpha: 0.08),
-        light: UIColor(white: 0, alpha: 0.08),
+        dark: UIColor(white: 1, alpha: 0.10),
+        light: UIColor(hex: 0x0F172A, alpha: 0.08),
         glassDark: UIColor(white: 1, alpha: 0.24),
         glassLight: UIColor(white: 1, alpha: 0.72)
     )
     static let navText = dynamic(dark: UIColor(white: 1, alpha: 0.90),
-                                 light: UIColor(hex: 0x2B2B31))
+                                 light: UIColor(hex: 0x11141E, alpha: 0.88))
     static let navSelectedBackground = UIColor { traits in
-        if let custom = AppearanceStore.shared.customAccent {
-            return custom.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.20 : 0.16)
-        }
-        let glass = AppearanceStore.shared.visualTheme.isGlass
-        if glass {
-            return traits.userInterfaceStyle == .dark
-                ? UIColor(hex: 0xB6F36B, alpha: 0.22)
-                : UIColor(hex: 0x6B8B25, alpha: 0.16)
-        }
-        return traits.userInterfaceStyle == .dark
-            ? UIColor(hex: 0x3A0D12)
-            : UIColor(hex: 0xFFE4E9)
+        let base = AppearanceStore.shared.customAccent ?? Theme.douyin
+        return base.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.18 : 0.12)
     }
-    static let navSelectedText = UIColor { traits in
-        if let custom = AppearanceStore.shared.customAccent { return custom }
-        if AppearanceStore.shared.visualTheme.isGlass {
-            return traits.userInterfaceStyle == .dark
-                ? UIColor(hex: 0xC9FF7A)
-                : UIColor(hex: 0x4F6B18)
-        }
-        return traits.userInterfaceStyle == .dark
-            ? UIColor(hex: 0xFF3B5C)
-            : UIColor(hex: 0xD81E43)
+    static let navSelectedText = UIColor { _ in
+        AppearanceStore.shared.customAccent ?? Theme.douyin
     }
 
-    static let douyin = UIColor(hex: 0xFE2C55)
-    static let hongguo = UIColor(hex: 0xFF6A1A)
-    static let renren = UIColor(hex: 0x2FA8FF)
-    static let bili = UIColor(hex: 0xFB7299)
-    static let tiktok = UIColor(hex: 0x25F4EE)
-    static let tvbox = UIColor(hex: 0x0EA5E9)
-    static let dongpian = UIColor(hex: 0x8B5CF6)
-    static let fanqie = UIColor(hex: 0xFA541C)
-    static let weread = UIColor(hex: 0x1B6FF2)
-    static let ximalaya = UIColor(hex: 0xF86442)
-    static let xhs = UIColor(hex: 0xFF2442)
-    static let kuaishou = UIColor(hex: 0xFF5000)
-    static let kanju = UIColor(hex: 0x7C5CFF)
-    static let weibo = UIColor(hex: 0xE6162D)
-    static let douban = UIColor(hex: 0x2E963D)
+    static let douyin = dynamic(light: UIColor(hex: 0xE61F47), dark: UIColor(hex: 0xFE2C55))
+    static let hongguo = dynamic(light: UIColor(hex: 0xE23D2D), dark: UIColor(hex: 0xFF4D3D))
+    static let renren = dynamic(light: UIColor(hex: 0x006CE0), dark: UIColor(hex: 0x0A84FF))
+    static let bili = dynamic(light: UIColor(hex: 0xD64371), dark: UIColor(hex: 0xFB7299))
+    static let youtube = dynamic(light: UIColor(hex: 0xD9002B), dark: UIColor(hex: 0xFF284D))
+    static let tiktok = dynamic(light: UIColor(hex: 0x008A82), dark: UIColor(hex: 0x25F4EE))
+    static let tvbox = dynamic(light: UIColor(hex: 0x6242E6), dark: UIColor(hex: 0x8B6FFF))
+    static let live = dynamic(light: UIColor(hex: 0x059669), dark: UIColor(hex: 0x10B981))
+    static let dongpian = dynamic(light: UIColor(hex: 0x6D4AFF), dark: UIColor(hex: 0x9B7CFF))
+    static let fanqie = dynamic(light: UIColor(hex: 0xDC4410), dark: UIColor(hex: 0xFA541C))
+    static let weread = dynamic(light: UIColor(hex: 0x1B6FF2), dark: UIColor(hex: 0x4C9AFF))
+    static let ximalaya = dynamic(light: UIColor(hex: 0xD94E2C), dark: UIColor(hex: 0xF86442))
+    static let xhs = dynamic(light: UIColor(hex: 0xE61E3C), dark: UIColor(hex: 0xFF2442))
+    static let kuaishou = dynamic(light: UIColor(hex: 0xE64A00), dark: UIColor(hex: 0xFF5000))
+    static let kanju = dynamic(light: UIColor(hex: 0x6242E6), dark: UIColor(hex: 0x7C5CFF))
+    static let weibo = dynamic(light: UIColor(hex: 0xD61A22), dark: UIColor(hex: 0xE6162D))
+    static let douban = dynamic(light: UIColor(hex: 0x2E963D), dark: UIColor(hex: 0x41C95A))
 
     static let corner: CGFloat = 14
-    static let posterCorner: CGFloat = 12
+    static let posterCorner: CGFloat = 14
+
 
     /// i短剧 uses a calmer scale than a stock UIKit screen: body copy sits one
     /// point above the old Above sizes, while very large display headings are
@@ -134,12 +132,19 @@ enum Theme {
         FontStore.shared.font(size: scaled(size), weight: weight)
     }
 
+    /// MyDouyin's fixed design-system sizes, bypassing the Above compact scale.
+    static func exactFont(ofSize size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
+        FontStore.shared.font(size: size, weight: weight)
+    }
+
     static func accent(for mode: String) -> UIColor {
         switch mode {
         case "douyin": return douyin
         case "hongguo": return hongguo
         case "renren": return renren
         case "bili": return bili
+        case "youtube": return youtube
+        case "live": return live
         case "tiktok": return tiktok
         case "tvbox": return tvbox
         case "dongpian": return dongpian
@@ -159,10 +164,12 @@ enum Theme {
         switch mode {
         case "douyin": return "抖音"
         case "hongguo": return "红果短剧"
-        case "renren": return "人人影视"
+        case "renren": return "人人视频"
         case "bili": return "哔哩哔哩"
+        case "youtube": return "YouTube"
+        case "live": return "聚合直播"
         case "tiktok": return "TikTok"
-        case "tvbox": return "TVBox"
+        case "tvbox": return "TVBox 影视"
         case "dongpian": return "懂片帝"
         case "fanqie": return "番茄小说"
         case "weread": return "微信读书"
@@ -182,8 +189,10 @@ enum Theme {
         case "hongguo": return "红果"
         case "renren": return "人人"
         case "bili": return "B站"
+        case "youtube": return "YouTube"
+        case "live": return "直播"
         case "tiktok": return "TikTok"
-        case "tvbox": return "TVBox"
+        case "tvbox": return "影视"
         case "dongpian": return "懂片帝"
         case "fanqie": return "番茄"
         case "weread": return "微信读书"

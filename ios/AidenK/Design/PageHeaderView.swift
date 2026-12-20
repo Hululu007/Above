@@ -8,7 +8,7 @@ final class PageHeaderView: UIView {
 
         let titleLabel = UILabel()
         titleLabel.text = title
-        titleLabel.font = Theme.font(ofSize: 31, weight: .heavy)
+        titleLabel.font = Theme.exactFont(ofSize: 26, weight: .semibold)
         titleLabel.textColor = Theme.textPrimary
 
         let stack = UIStackView(arrangedSubviews: [titleLabel])
@@ -20,7 +20,7 @@ final class PageHeaderView: UIView {
         if let subtitle, !subtitle.isEmpty {
             let subtitleLabel = UILabel()
             subtitleLabel.text = subtitle
-            subtitleLabel.font = Theme.font(ofSize: 13, weight: .medium)
+            subtitleLabel.font = Theme.exactFont(ofSize: 13, weight: .regular)
             subtitleLabel.textColor = Theme.textTertiary
             subtitleLabel.numberOfLines = 2
             stack.addArrangedSubview(subtitleLabel)

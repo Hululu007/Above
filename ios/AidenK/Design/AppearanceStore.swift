@@ -88,7 +88,9 @@ enum BackgroundPreset: String, CaseIterable {
     var colors: [UIColor] {
         switch self {
         case .deepSpace:
-            return [UIColor(hex: 0x08080B), UIColor(hex: 0x171120), UIColor(hex: 0x08080B)]
+            // MyDouyin's Black Hole canvas: essentially black, with just enough
+            // lift in the middle to separate cards from the page.
+            return [UIColor(hex: 0x000000), UIColor(hex: 0x07070A), UIColor(hex: 0x000000)]
         case .midnight:
             return [UIColor(hex: 0x050B16), UIColor(hex: 0x0B1D36), UIColor(hex: 0x04070D)]
         case .dusk:
@@ -103,7 +105,7 @@ enum BackgroundPreset: String, CaseIterable {
     var lightColors: [UIColor] {
         switch self {
         case .deepSpace:
-            return [UIColor(hex: 0xF7F7FA), UIColor(hex: 0xE9E9F2), UIColor(hex: 0xF7F7FA)]
+            return [UIColor(hex: 0xF5F7FB), UIColor(hex: 0xEDF1F7), UIColor(hex: 0xF5F7FB)]
         case .midnight:
             return [UIColor(hex: 0xEFF5FF), UIColor(hex: 0xDCE8FA), UIColor(hex: 0xF6F9FF)]
         case .dusk:

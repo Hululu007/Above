@@ -14,7 +14,7 @@ final class HomeViewController: UIViewController {
 
     private var platforms: [AppPlatform] { PlatformCatalog.shared.platforms }
 
-    private var selectedPlatformId: String?
+    private var selectedPlatformId: String? = "douyin"
     private var retriedChannels: Set<String> = []
     private var channelsByMode: [String: [ChannelTab]] = [:]
     private var selectedChannel: [String: String] = [:]
@@ -41,7 +41,7 @@ final class HomeViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .clear
         view.isOpaque = false
-        title = "Above"
+        title = "发现"
         navigationItem.largeTitleDisplayMode = .always
 
         let search = UIBarButtonItem(image: UIImage(systemName: "magnifyingglass"), style: .plain, target: self, action: #selector(openSearch))
@@ -201,15 +201,17 @@ final class HomeViewController: UIViewController {
             guard let self, let section = self.sections[safe: index] else { return nil }
             switch section {
             case .hero:
+                let available = max(environment.container.effectiveContentSize.width - 32, 1)
+                let heroHeight = min(460, max(190, available * 9 / 16))
                 let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)))
-                let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(370)), subitems: [item])
+                let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(heroHeight)), subitems: [item])
                 let layout = NSCollectionLayoutSection(group: group)
                 layout.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 16, bottom: 10, trailing: 16)
                 return layout
 
             case .rail:
                 let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(138), heightDimension: .fractionalHeight(1)))
-                let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(138), heightDimension: .absolute(252)), subitems: [item])
+                let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(138), heightDimension: .absolute(272)), subitems: [item])
                 let layout = NSCollectionLayoutSection(group: group)
                 layout.interGroupSpacing = 10
                 layout.orthogonalScrollingBehavior = .continuous
@@ -221,7 +223,7 @@ final class HomeViewController: UIViewController {
                 let columns: CGFloat = environment.container.effectiveContentSize.width > 700 ? 5 : 3
                 let spacing: CGFloat = 10
                 let width = (environment.container.effectiveContentSize.width - 32 - spacing * (columns - 1)) / columns
-                let height = width * 1.42 + 54
+                let height = width * 1.5 + 60
                 let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)))
                 let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(height)), subitem: item, count: Int(columns))
                 group.interItemSpacing = .fixed(spacing)
@@ -328,7 +330,7 @@ final class HomeViewController: UIViewController {
             if case .success(let channels) = result {
                 let usable = channels.filter { channel in
                     guard let kind = channel.kind else { return true }
-                    return kind == "short_feed" || kind == "grid" || kind == "shelves"
+                    return kind == "short_feed" || kind == "grid" || kind == "shelves" || kind == "live"
                 }
                 self.channelsByMode[platform.id] = usable
                 if let current = self.selectedChannel[platform.id], !usable.contains(where: { $0.id == current }),

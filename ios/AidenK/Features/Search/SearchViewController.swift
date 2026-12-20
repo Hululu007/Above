@@ -91,7 +91,7 @@ final class SearchViewController: UIViewController {
             let columns: CGFloat = environment.container.effectiveContentSize.width > 700 ? 5 : 3
             let spacing: CGFloat = 10
             let width = (environment.container.effectiveContentSize.width - 32 - spacing * (columns - 1)) / columns
-            let height = width * 1.42 + 54
+            let height = width * 1.5 + 60
             let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)))
             let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(height)), subitem: item, count: Int(columns))
             group.interItemSpacing = .fixed(spacing)

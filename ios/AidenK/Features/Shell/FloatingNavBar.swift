@@ -25,10 +25,10 @@ final class FloatingNavBar: UIView {
         layer.cornerCurve = .continuous
         layer.borderWidth = 1
         layer.borderColor = Theme.navBorder.resolvedColor(with: traitCollection).cgColor
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.34
-        layer.shadowRadius = 22
-        layer.shadowOffset = CGSize(width: 0, height: 10)
+        layer.shadowColor = Theme.cardShadow.resolvedColor(with: traitCollection).cgColor
+        layer.shadowOpacity = traitCollection.userInterfaceStyle == .dark ? 0 : 0.12
+        layer.shadowRadius = 16
+        layer.shadowOffset = CGSize(width: 0, height: 6)
 
         menuButton.translatesAutoresizingMaskIntoConstraints = false
         menuButton.tintColor = Theme.textPrimary.withAlphaComponent(0.9)
@@ -52,7 +52,7 @@ final class FloatingNavBar: UIView {
             let button = UIButton(type: .system)
             button.tag = item.pageIndex
             button.setTitle(item.title, for: .normal)
-            button.titleLabel?.font = Theme.font(ofSize: 12.5, weight: .semibold)
+            button.titleLabel?.font = Theme.exactFont(ofSize: 14, weight: .medium)
             button.setTitleColor(Theme.navText, for: .normal)
             button.layer.cornerRadius = 18
             button.layer.cornerCurve = .continuous
@@ -83,6 +83,8 @@ final class FloatingNavBar: UIView {
         super.traitCollectionDidChange(previousTraitCollection)
         backgroundColor = Theme.navBackground
         layer.borderColor = Theme.navBorder.resolvedColor(with: traitCollection).cgColor
+        layer.shadowColor = Theme.cardShadow.resolvedColor(with: traitCollection).cgColor
+        layer.shadowOpacity = traitCollection.userInterfaceStyle == .dark ? 0 : 0.12
         applySelection(animated: false)
     }
 
@@ -96,6 +98,8 @@ final class FloatingNavBar: UIView {
     func refreshStyle() {
         backgroundColor = Theme.navBackground
         layer.borderColor = Theme.navBorder.resolvedColor(with: traitCollection).cgColor
+        layer.shadowColor = Theme.cardShadow.resolvedColor(with: traitCollection).cgColor
+        layer.shadowOpacity = traitCollection.userInterfaceStyle == .dark ? 0 : 0.12
         menuButton.tintColor = Theme.textPrimary.withAlphaComponent(0.9)
         for button in buttons {
             button.setTitleColor(Theme.navText, for: .normal)

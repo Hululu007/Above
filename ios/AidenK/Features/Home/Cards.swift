@@ -59,14 +59,14 @@ final class PosterCell: UICollectionViewCell {
         badge.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(badge)
 
-        titleLabel.font = Theme.font(ofSize: 13, weight: .semibold)
+        titleLabel.font = Theme.exactFont(ofSize: 14, weight: .medium)
         titleLabel.textColor = Theme.textPrimary
         titleLabel.numberOfLines = 2
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)
 
-        subtitleLabel.font = Theme.font(ofSize: 11, weight: .regular)
-        subtitleLabel.textColor = Theme.textTertiary
+        subtitleLabel.font = Theme.exactFont(ofSize: 12, weight: .regular)
+        subtitleLabel.textColor = Theme.textSecondary
         subtitleLabel.numberOfLines = 1
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(subtitleLabel)
@@ -82,7 +82,7 @@ final class PosterCell: UICollectionViewCell {
         progressFill.translatesAutoresizingMaskIntoConstraints = false
         progressTrack.addSubview(progressFill)
 
-        let aspect = cover.heightAnchor.constraint(equalTo: cover.widthAnchor, multiplier: 1.42)
+        let aspect = cover.heightAnchor.constraint(equalTo: cover.widthAnchor, multiplier: 1.5)
         coverAspect = aspect
         NSLayoutConstraint.activate([
             cover.topAnchor.constraint(equalTo: contentView.topAnchor),
@@ -151,7 +151,7 @@ final class PosterCell: UICollectionViewCell {
         platformDot.backgroundColor = accent
         platformLabel.text = Theme.shortName(for: card.source)
         titleLabel.text = card.displayTitle
-        titleLabel.textColor = .white
+        titleLabel.textColor = Theme.textPrimary
 
         var subtitle = card.subtitle ?? ""
         if subtitle.isEmpty, let score = card.score, !score.isEmpty {
@@ -207,7 +207,7 @@ final class HeroCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         contentView.backgroundColor = .clear
-        contentView.layer.cornerRadius = Theme.corner + 4
+        contentView.layer.cornerRadius = 18
         contentView.layer.cornerCurve = .continuous
         contentView.clipsToBounds = true
 
@@ -237,31 +237,33 @@ final class HeroCell: UICollectionViewCell {
         platformLabel.translatesAutoresizingMaskIntoConstraints = false
         platformPill.addSubview(platformLabel)
 
-        titleLabel.font = Theme.font(ofSize: 26, weight: .heavy)
+        titleLabel.font = Theme.exactFont(ofSize: 20, weight: .bold)
         titleLabel.textColor = .white
         titleLabel.numberOfLines = 2
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)
 
-        subtitleLabel.font = Theme.font(ofSize: 12, weight: .regular)
+        subtitleLabel.font = Theme.exactFont(ofSize: 13, weight: .regular)
         subtitleLabel.textColor = UIColor(white: 1, alpha: 0.72)
         subtitleLabel.numberOfLines = 1
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(subtitleLabel)
 
-        playPill.backgroundColor = .white
-        playPill.layer.cornerRadius = 17
+        playPill.backgroundColor = UIColor(white: 1, alpha: 0.16)
+        playPill.layer.borderWidth = 0.5
+        playPill.layer.borderColor = UIColor(white: 1, alpha: 0.28).cgColor
+        playPill.layer.cornerRadius = 16
         playPill.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(playPill)
 
         playIcon.image = UIImage(systemName: "play.fill")
-        playIcon.tintColor = .black
+        playIcon.tintColor = .white
         playIcon.translatesAutoresizingMaskIntoConstraints = false
         playPill.addSubview(playIcon)
 
         playLabel.text = "立即播放"
         playLabel.font = Theme.font(ofSize: 12, weight: .bold)
-        playLabel.textColor = .black
+        playLabel.textColor = .white
         playLabel.translatesAutoresizingMaskIntoConstraints = false
         playPill.addSubview(playLabel)
 
@@ -336,13 +338,13 @@ final class SectionHeaderView: UICollectionReusableView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        titleLabel.font = Theme.font(ofSize: 17, weight: .bold)
+        titleLabel.font = Theme.exactFont(ofSize: 18, weight: .semibold)
         titleLabel.textColor = Theme.textPrimary
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleLabel)
 
-        subtitleLabel.font = Theme.font(ofSize: 11, weight: .regular)
-        subtitleLabel.textColor = Theme.textTertiary
+        subtitleLabel.font = Theme.exactFont(ofSize: 13, weight: .regular)
+        subtitleLabel.textColor = Theme.textSecondary
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(subtitleLabel)
 
@@ -367,16 +369,19 @@ final class SectionHeaderView: UICollectionReusableView {
 func makeChip(title: String, selected: Bool, accent: UIColor, target: Any?, action: Selector) -> UIButton {
     let button = UIButton(type: .custom)
     button.setTitle(title, for: .normal)
-    button.titleLabel?.font = Theme.font(ofSize: 13, weight: .semibold)
-    button.contentEdgeInsets = UIEdgeInsets(top: 7, left: 15, bottom: 7, right: 15)
+    button.titleLabel?.font = Theme.exactFont(ofSize: 13, weight: .medium)
+    button.contentEdgeInsets = UIEdgeInsets(top: 7, left: 14, bottom: 7, right: 14)
     button.layer.cornerRadius = 16
     button.layer.cornerCurve = .continuous
+    button.layer.borderWidth = 1.0 / UIScreen.main.scale
     if selected {
         button.backgroundColor = accent
         button.setTitleColor(.white, for: .normal)
+        button.layer.borderColor = UIColor.clear.cgColor
     } else {
-        button.backgroundColor = Theme.chip
+        button.backgroundColor = Theme.elevated
         button.setTitleColor(Theme.textSecondary, for: .normal)
+        button.layer.borderColor = Theme.separator.resolvedColor(with: button.traitCollection).cgColor
     }
     button.addTarget(target, action: action, for: .touchUpInside)
     return button
