@@ -117,7 +117,7 @@ final class CoreAPI {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(endpoint.authToken)", forHTTPHeaderField: "Authorization")
-        request.setValue("AidenK/2.0 (iOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Above/2.0 (iOS)", forHTTPHeaderField: "User-Agent")
         if let json {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try? JSONSerialization.data(withJSONObject: json, options: [])

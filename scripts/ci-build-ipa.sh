@@ -14,7 +14,7 @@ VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\}.*/\1/p' io
 BUILD="${GITHUB_RUN_NUMBER:-1}"
 VERSION="${VERSION:-2.0.0}"
 
-echo "AidenK $VERSION ($BUILD)"
+echo "Above $VERSION ($BUILD)"
 
 (
   cd ios
@@ -40,7 +40,7 @@ xcodebuild \
   DEVELOPMENT_TEAM="" \
   build | tee build/xcodebuild.log
 
-APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/AidenK.app"
+APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/Above.app"
 if [ ! -d "$APP_PATH" ]; then
   echo "missing $APP_PATH" >&2
   exit 1
@@ -48,10 +48,10 @@ fi
 
 rm -rf build/Payload
 mkdir -p build/Payload
-cp -R "$APP_PATH" build/Payload/AidenK.app
-/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" build/Payload/AidenK.app/Info.plist || true
+cp -R "$APP_PATH" build/Payload/Above.app
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" build/Payload/Above.app/Info.plist || true
 
-IPA="build/AidenK-${VERSION}b${BUILD}-unsigned.ipa"
+IPA="build/Above-${VERSION}b${BUILD}-unsigned.ipa"
 (cd build && zip -qry "$(basename "$IPA")" Payload)
 du -h "$IPA"
 echo "IPA=$IPA" >> "${GITHUB_ENV:-/dev/null}"

@@ -119,5 +119,5 @@ func makeBottomShadow(height: CGFloat = 90) -> CAGradientLayer {
 }
 
 extension Notification.Name {
-    static let aidenkAuthChanged = Notification.Name("AidenK.authChanged")
+    static let aidenkAuthChanged = Notification.Name("Above.authChanged")
 }

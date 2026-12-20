@@ -167,17 +167,17 @@ final class CoreRuntime {
     private static func directories() throws -> (data: String, cache: String) {
         let manager = FileManager.default
         let support = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("AidenK", isDirectory: true)
+            .appendingPathComponent("Above", isDirectory: true)
         try manager.createDirectory(at: support, withIntermediateDirectories: true)
         let cache = try manager.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("AidenKCore", isDirectory: true)
+            .appendingPathComponent("AboveCore", isDirectory: true)
         try manager.createDirectory(at: cache, withIntermediateDirectories: true)
         return (support.path, cache.path)
     }
 
     private static func startConfig(deviceName: String) -> [String: Any] {
         let defaults = UserDefaults.standard
-        let key = "AidenK.core.deviceId"
+        let key = "Above.core.deviceId"
         let deviceID: String
         if let saved = defaults.string(forKey: key), !saved.isEmpty {
             deviceID = saved

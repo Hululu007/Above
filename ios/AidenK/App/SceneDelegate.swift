@@ -59,7 +59,7 @@ final class SplashViewController: UIViewController {
         view.backgroundColor = Theme.background
 
         let mark = UILabel()
-        mark.text = "AidenK"
+        mark.text = "Above"
         mark.font = .systemFont(ofSize: 40, weight: .black)
         mark.textColor = Theme.textPrimary
         mark.textAlignment = .center

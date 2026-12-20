@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>AidenK</string>
+	<string>Above</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>AidenK</string>
+	<string>Above</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -30,9 +30,9 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>AidenK 需要访问本机内核接口来聚合视频内容。</string>
+	<string>Above 需要访问本机内核接口来聚合视频内容。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>AidenK 需要写入相册，用来保存储存下来的图片。</string>
+	<string>Above 需要写入相册，用来保存储存下来的图片。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
