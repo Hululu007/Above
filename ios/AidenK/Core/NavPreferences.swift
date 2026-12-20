@@ -119,7 +119,7 @@ final class NavPreferences {
             out.append(id)
             if out.count == maxVisible { break }
         }
-        if out.isEmpty { out = defaultIDs }
+        if out.isEmpty { out = NavCatalog.defaultIDs }
         return out
     }
 }
