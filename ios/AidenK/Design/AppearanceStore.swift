@@ -243,6 +243,11 @@ final class ThemeBackgroundView: UIView {
         if let observer { NotificationCenter.default.removeObserver(observer) }
     }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+    }
+
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         apply()
