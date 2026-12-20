@@ -35,6 +35,7 @@ final class HomeViewController: UIViewController {
     private var platformBarHeight: NSLayoutConstraint?
     private var appliedWide: Bool?
     private var collectionView: UICollectionView!
+    private var shortFeed: ShortFeedViewController?
     private let spinner = UIActivityIndicatorView(style: .large)
     private let emptyLabel = UILabel()
     private var didLoad = false
@@ -425,6 +426,64 @@ final class HomeViewController: UIViewController {
         sections = next
         collectionView.reloadData()
         updateStatus()
+        updateShortFeed()
+    }
+
+    /// Douyin/TikTok's `short_feed` channels are rendered as a vertical
+    /// full-screen pager, while every other channel keeps the browse grid.
+    private func updateShortFeed() {
+        guard let platform = selectedPlatform,
+              let page = pages[platform.id],
+              let items = shortFeedItems(platform: platform, page: page),
+              !items.isEmpty else {
+            removeShortFeed()
+            return
+        }
+        if let feed = shortFeed, feed.mode == platform.id {
+            feed.update(cards: items)
+        } else {
+            removeShortFeed()
+            let feed = ShortFeedViewController(mode: platform.id, cards: items)
+            addChild(feed)
+            feed.view.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(feed.view)
+            NSLayoutConstraint.activate([
+                feed.view.topAnchor.constraint(equalTo: collectionView.topAnchor),
+                feed.view.leadingAnchor.constraint(equalTo: collectionView.leadingAnchor),
+                feed.view.trailingAnchor.constraint(equalTo: collectionView.trailingAnchor),
+                feed.view.bottomAnchor.constraint(equalTo: collectionView.bottomAnchor)
+            ])
+            feed.didMove(toParent: self)
+            shortFeed = feed
+        }
+        collectionView.isHidden = true
+        spinner.stopAnimating()
+        spinner.isHidden = true
+        emptyLabel.isHidden = true
+        view.bringSubviewToFront(shortFeed!.view)
+    }
+
+    private func shortFeedItems(platform: AppPlatform, page: FeedPage) -> [MediaCard]? {
+        let channelID = channel(for: platform)
+        let kind = (channelsByMode[platform.id] ?? []).first(where: { $0.id == channelID })?.kind
+        let isShortFeed = kind == "short_feed"
+            || (kind == nil && (platform.id == "douyin" && channelID == "recommend"))
+            || (kind == nil && platform.id == "tiktok" && channelID == "foryou")
+        guard isShortFeed else { return nil }
+        let items = (page.items ?? []) + (extraItems[platform.id] ?? [])
+        return items
+    }
+
+    private func removeShortFeed() {
+        guard let feed = shortFeed else {
+            collectionView.isHidden = false
+            return
+        }
+        feed.willMove(toParent: nil)
+        feed.view.removeFromSuperview()
+        feed.removeFromParent()
+        shortFeed = nil
+        collectionView.isHidden = false
     }
 
     private func interleave(_ lists: [[MediaCard]], limit: Int) -> [MediaCard] {
