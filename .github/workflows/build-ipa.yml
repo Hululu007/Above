@@ -45,5 +45,5 @@ jobs:
           NAME="$(basename "$IPA" .ipa)"
           gh release create "$NAME" "$IPA" \
             --title "$NAME" \
-            --notes "AidenK 聚合版（抖音 · 红果 · 人人影视），未签名 IPA，需自签后安装。" \
+            --notes "Above 聚合版（抖音 · 红果 · 人人影视），未签名 IPA，需自签后安装。" \
             --latest || gh release upload "$NAME" "$IPA" --clobber
