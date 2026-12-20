@@ -17,21 +17,18 @@ final class RootShellViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.background
+        // The background is the only opaque surface. Keeping the controller
+        // transparent is important: UIKit's tab transition view otherwise
+        // paints its own near-black sheet over every preset.
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.layer.backgroundColor = UIColor.clear.cgColor
         overrideUserInterfaceStyle = .unspecified
         applyInterfaceStyle()
 
-        background.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(background)
-        NSLayoutConstraint.activate([
-            background.topAnchor.constraint(equalTo: view.topAnchor),
-            background.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            background.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            background.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        ])
-
         tabs.view.backgroundColor = .clear
         tabs.view.isOpaque = false
+        tabs.view.layer.backgroundColor = UIColor.clear.cgColor
         tabs.tabBar.isHidden = true
         addChild(tabs)
         tabs.view.translatesAutoresizingMaskIntoConstraints = false
@@ -43,6 +40,19 @@ final class RootShellViewController: UIViewController {
             tabs.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         tabs.didMove(toParent: self)
+
+        // Put the shared artwork inside the tab controller, above its opaque
+        // container background but below the navigation stacks. This keeps the
+        // background visible even when UITabBarController recreates its
+        // private transition view on selection.
+        background.translatesAutoresizingMaskIntoConstraints = false
+        tabs.view.insertSubview(background, at: 0)
+        NSLayoutConstraint.activate([
+            background.topAnchor.constraint(equalTo: tabs.view.topAnchor),
+            background.leadingAnchor.constraint(equalTo: tabs.view.leadingAnchor),
+            background.trailingAnchor.constraint(equalTo: tabs.view.trailingAnchor),
+            background.bottomAnchor.constraint(equalTo: tabs.view.bottomAnchor)
+        ])
 
         buildPages()
         buildNavBar()
@@ -68,10 +78,12 @@ final class RootShellViewController: UIViewController {
         // intermediate layer transparent, otherwise the shared gradient is
         // hidden behind a system background and changing a preset looks like
         // nothing happened.
-        for sub in tabs.view.subviews where sub !== tabs.tabBar {
+        for sub in tabs.view.subviews where sub !== tabs.tabBar && sub !== background {
             sub.backgroundColor = .clear
             sub.isOpaque = false
+            sub.layer.backgroundColor = UIColor.clear.cgColor
         }
+        tabs.view.sendSubviewToBack(background)
         if navBar != nil { view.bringSubviewToFront(navBar) }
     }
 
@@ -94,6 +106,10 @@ final class RootShellViewController: UIViewController {
             let nav = UINavigationController(rootViewController: page)
             nav.view.backgroundColor = .clear
             nav.view.isOpaque = false
+            nav.view.layer.backgroundColor = UIColor.clear.cgColor
+            page.view.backgroundColor = .clear
+            page.view.isOpaque = false
+            page.view.layer.backgroundColor = UIColor.clear.cgColor
             nav.setNavigationBarHidden(true, animated: false)
             nav.delegate = self
             configure(nav.navigationBar)
@@ -103,6 +119,7 @@ final class RootShellViewController: UIViewController {
         tabs.viewControllers = navs
         tabs.view.backgroundColor = .clear
         tabs.view.isOpaque = false
+        tabs.view.layer.backgroundColor = UIColor.clear.cgColor
     }
 
     private func buildNavBar() {
@@ -177,6 +194,7 @@ final class RootShellViewController: UIViewController {
     @objc private func appearanceChanged() {
         applyInterfaceStyle()
         background.refresh()
+        navBar?.refreshStyle()
         configureAllNavigationBars()
     }
 

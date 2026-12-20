@@ -22,6 +22,39 @@ enum AppearanceMode: String, CaseIterable {
     }
 }
 
+/// The two visual skins used by i短剧. They are deliberately separate from
+/// `BackgroundPreset`: the skin controls material, borders and the nav bar,
+/// while the background still belongs to the user's chosen artwork.
+enum AppVisualTheme: String, CaseIterable {
+    case obsidian
+    case liquidGlass
+
+    var title: String {
+        switch self {
+        case .obsidian: return "曜石手绘"
+        case .liquidGlass: return "液态玻璃"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .obsidian: return "磨砂手账 · 虚线描边"
+        case .liquidGlass: return "原生大液态玻璃 · 自动收缩底栏"
+        }
+    }
+
+    var isGlass: Bool { self == .liquidGlass }
+
+    var previewColors: [UIColor] {
+        switch self {
+        case .obsidian:
+            return [UIColor(hex: 0x17161A), UIColor(hex: 0x25222A), UIColor(hex: 0x111014)]
+        case .liquidGlass:
+            return [UIColor(hex: 0x152126), UIColor(hex: 0x24433A), UIColor(hex: 0x101A1E)]
+        }
+    }
+}
+
 enum BackgroundPreset: String, CaseIterable {
     case deepSpace
     case midnight
@@ -82,6 +115,7 @@ final class AppearanceStore {
         static let mode = "Above.appearance.mode"
         static let dim = "Above.appearance.dim"
         static let blur = "Above.appearance.blur"
+        static let visualTheme = "Above.appearance.visualTheme"
     }
 
     private let defaults = UserDefaults.standard
@@ -89,6 +123,7 @@ final class AppearanceStore {
 
     private(set) var preset: BackgroundPreset
     private(set) var mode: AppearanceMode
+    private(set) var visualTheme: AppVisualTheme
     private(set) var photo: UIImage?
     private(set) var dim: CGFloat
     private(set) var blur: CGFloat
@@ -96,7 +131,7 @@ final class AppearanceStore {
     var usesPhoto: Bool { photo != nil }
     var summary: String {
         let background = photo != nil ? "自定义图片" : preset.title
-        return "\(mode.title) · \(background)"
+        return "\(visualTheme.title) · \(mode.title) · \(background)"
     }
 
     private init() {
@@ -104,6 +139,8 @@ final class AppearanceStore {
         preset = BackgroundPreset(rawValue: raw) ?? .deepSpace
         let modeRaw = defaults.string(forKey: Keys.mode) ?? AppearanceMode.dark.rawValue
         mode = AppearanceMode(rawValue: modeRaw) ?? .dark
+        let visualRaw = defaults.string(forKey: Keys.visualTheme) ?? AppVisualTheme.obsidian.rawValue
+        visualTheme = AppVisualTheme(rawValue: visualRaw) ?? .obsidian
         let storedDim = defaults.object(forKey: Keys.dim) as? Double
         let storedBlur = defaults.object(forKey: Keys.blur) as? Double
         dim = CGFloat(storedDim ?? 0.30)
@@ -123,6 +160,13 @@ final class AppearanceStore {
     func setMode(_ value: AppearanceMode) {
         mode = value
         defaults.set(value.rawValue, forKey: Keys.mode)
+        notify()
+    }
+
+    func setVisualTheme(_ value: AppVisualTheme) {
+        guard visualTheme != value else { return }
+        visualTheme = value
+        defaults.set(value.rawValue, forKey: Keys.visualTheme)
         notify()
     }
 
@@ -155,12 +199,14 @@ final class AppearanceStore {
     func reset() {
         preset = .deepSpace
         mode = .dark
+        visualTheme = .obsidian
         photo = nil
         dim = 0.30
         blur = 0
         try? FileManager.default.removeItem(at: photoURL)
         defaults.set(preset.rawValue, forKey: Keys.preset)
         defaults.set(mode.rawValue, forKey: Keys.mode)
+        defaults.set(visualTheme.rawValue, forKey: Keys.visualTheme)
         defaults.set(0.30, forKey: Keys.dim)
         defaults.set(0, forKey: Keys.blur)
         notify()
@@ -200,6 +246,7 @@ final class ThemeBackgroundView: UIView {
     private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
     private let dimView = UIView()
     private let vignette = CAGradientLayer()
+    private let skinLayer = CAGradientLayer()
     private var observer: NSObjectProtocol?
 
     override init(frame: CGRect) {
@@ -228,6 +275,11 @@ final class ThemeBackgroundView: UIView {
         vignette.endPoint = CGPoint(x: 0.5, y: 1)
         vignette.locations = [0, 0.26, 0.62, 1]
         layer.addSublayer(vignette)
+
+        skinLayer.startPoint = CGPoint(x: 0, y: 0)
+        skinLayer.endPoint = CGPoint(x: 1, y: 1)
+        skinLayer.locations = [0, 0.42, 1]
+        layer.addSublayer(skinLayer)
 
         observer = NotificationCenter.default.addObserver(
             forName: AppearanceStore.changed,
@@ -259,6 +311,7 @@ final class ThemeBackgroundView: UIView {
         super.layoutSubviews()
         gradient.frame = bounds
         vignette.frame = bounds
+        skinLayer.frame = bounds
         imageView.frame = bounds
         blurView.frame = bounds
         dimView.frame = bounds
@@ -300,5 +353,17 @@ final class ThemeBackgroundView: UIView {
             UIColor.clear.cgColor,
             (light ? UIColor(white: 1, alpha: 0.20) : UIColor(white: 0, alpha: 0.62)).cgColor
         ]
+
+        // 液态玻璃 gets a light, diagonal pane; 曜石 keeps the matte artwork
+        // untouched so the hand-drawn treatment stays visible.
+        let glass = store.visualTheme.isGlass
+        skinLayer.isHidden = !glass
+        skinLayer.colors = glass
+            ? [
+                UIColor(white: 1, alpha: light ? 0.18 : 0.10).cgColor,
+                UIColor.clear.cgColor,
+                UIColor(hex: 0xB6F36B, alpha: light ? 0.08 : 0.05).cgColor
+            ]
+            : [UIColor.clear.cgColor, UIColor.clear.cgColor, UIColor.clear.cgColor]
     }
 }

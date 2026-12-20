@@ -96,6 +96,18 @@ final class FloatingNavBar: UIView {
         applySelection(animated: animated, selectedPage: pageIndex)
     }
 
+    /// Called when 曜石手绘 / 液态玻璃 changes. Colors are dynamic, but the
+    /// layer-backed pill and its selection fill need an explicit refresh.
+    func refreshStyle() {
+        backgroundColor = Theme.navBackground
+        layer.borderColor = Theme.navBorder.resolvedColor(with: traitCollection).cgColor
+        menuButton.tintColor = Theme.textPrimary.withAlphaComponent(0.9)
+        for button in buttons {
+            button.setTitleColor(Theme.navText, for: .normal)
+        }
+        applySelection(animated: false)
+    }
+
     private func applySelection(animated: Bool, selectedPage: Int? = nil) {
         let target = selectedPage ?? currentSelectedPage
         let changes = {

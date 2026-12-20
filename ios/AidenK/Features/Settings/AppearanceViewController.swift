@@ -12,6 +12,8 @@ final class AppearanceViewController: UIViewController {
     private let modeControl = UISegmentedControl(items: AppearanceMode.allCases.map(\.title))
     private let navSwitch = UISwitch()
     private let navSummary = UILabel()
+    private let visualThemeRow = UIStackView()
+    private var visualThemeCards: [AppearanceThemeCard] = []
     private let presetRow = UIStackView()
     private let customImageSubtitle = UILabel()
     private let fontName = UILabel()
@@ -50,6 +52,7 @@ final class AppearanceViewController: UIViewController {
         ])
 
         buildPreview()
+        buildVisualTheme()
         buildMode()
         buildNavigation()
         buildBackground()
@@ -85,6 +88,23 @@ final class AppearanceViewController: UIViewController {
     private func buildPreview() {
         content.addArrangedSubview(preview)
         preview.heightAnchor.constraint(equalToConstant: 188).isActive = true
+    }
+
+    private func buildVisualTheme() {
+        visualThemeRow.axis = .horizontal
+        visualThemeRow.distribution = .fillEqually
+        visualThemeRow.spacing = 10
+
+        visualThemeCards = AppVisualTheme.allCases.map { theme in
+            let card = AppearanceThemeCard(theme: theme)
+            card.addTarget(self, action: #selector(visualThemeTapped(_:)), for: .touchUpInside)
+            visualThemeRow.addArrangedSubview(card)
+            return card
+        }
+
+        let card = AppearanceCard()
+        card.addArrangedSubview(visualThemeRow, inset: UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12))
+        content.addArrangedSubview(section("外观与背景", card, footer: "曜石手绘是磨砂手账质感；液态玻璃使用半透明材质和更轻的底栏。背景与颜色模式仍可单独设置。"))
     }
 
     private func buildMode() {
@@ -239,15 +259,24 @@ final class AppearanceViewController: UIViewController {
         refreshAll()
     }
 
+    @objc private func visualThemeTapped(_ sender: AppearanceThemeCard) {
+        AppearanceStore.shared.setVisualTheme(sender.theme)
+        refreshAll()
+    }
+
     private func presentNavigation() {
         navigationController?.pushViewController(NavigationViewController(), animated: true)
     }
 
     private func refreshAll() {
         modeControl.selectedSegmentIndex = AppearanceMode.allCases.firstIndex(of: AppearanceStore.shared.mode) ?? 0
+        modeControl.selectedSegmentTintColor = Theme.accent
+        navSwitch.onTintColor = Theme.accent
         navSwitch.isOn = NavPreferences.shared.customEnabled
         refreshNavigation()
+        refreshVisualTheme()
         refreshBackgroundTiles()
+        refreshCardStyles()
         dimRow.value = AppearanceStore.shared.dim
         blurRow.value = AppearanceStore.shared.blur
         customImageSubtitle.text = AppearanceStore.shared.usesPhoto ? "当前使用自定义图片" : "当前使用预设背景"
@@ -264,6 +293,20 @@ final class AppearanceViewController: UIViewController {
     private func refreshBackgroundTiles() {
         for case let tile as AppearancePresetTile in presetRow.arrangedSubviews {
             tile.isChosen = tile.preset == AppearanceStore.shared.preset
+        }
+    }
+
+    private func refreshVisualTheme() {
+        for card in visualThemeCards {
+            card.isChosen = card.theme == AppearanceStore.shared.visualTheme
+        }
+    }
+
+    private func refreshCardStyles() {
+        for case let section as UIStackView in content.arrangedSubviews {
+            for case let card as AppearanceCard in section.arrangedSubviews {
+                card.refreshStyle()
+            }
         }
     }
 
@@ -314,8 +357,12 @@ extension AppearanceViewController: UIFontPickerViewControllerDelegate {
     func fontPickerViewControllerDidPickFont(_ viewController: UIFontPickerViewController) {
         viewController.dismiss(animated: true)
         guard let descriptor = viewController.selectedFontDescriptor else { return }
-        FontStore.shared.setFont(postScriptName: descriptor.postscriptName)
-        refreshFont()
+        if FontStore.shared.setFont(descriptor: descriptor) {
+            refreshFont()
+            showToast("已切换字体：\(FontStore.shared.displayName)", in: view)
+        } else {
+            showToast("这个字体没有可用的字形，换一个试试", in: view)
+        }
     }
 }
 
@@ -405,6 +452,12 @@ private final class AppearanceCard: UIView {
             wrap.heightAnchor.constraint(equalToConstant: 0.5)
         ])
         stack.addArrangedSubview(wrap)
+    }
+
+    func refreshStyle() {
+        backgroundColor = Theme.elevated
+        layer.borderColor = Theme.separator.resolvedColor(with: traitCollection).cgColor
+        setNeedsDisplay()
     }
 }
 
@@ -527,6 +580,120 @@ private final class AppearanceSliderRow: UIView {
         } else {
             valueLabel.text = String(format: "%.0f", value)
         }
+    }
+}
+
+private final class AppearanceThemeCard: UIControl {
+    let theme: AppVisualTheme
+    private let preview = UIView()
+    private let gradient = CAGradientLayer()
+    private let icon = UIImageView()
+    private let name = UILabel()
+    private let detail = UILabel()
+
+    var isChosen = false {
+        didSet { updateStyle() }
+    }
+
+    init(theme: AppVisualTheme) {
+        self.theme = theme
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        layer.cornerRadius = 16
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 1
+        clipsToBounds = true
+
+        preview.translatesAutoresizingMaskIntoConstraints = false
+        preview.layer.cornerRadius = 10
+        preview.layer.cornerCurve = .continuous
+        preview.clipsToBounds = true
+        gradient.startPoint = CGPoint(x: 0, y: 0)
+        gradient.endPoint = CGPoint(x: 1, y: 1)
+        preview.layer.addSublayer(gradient)
+        addSubview(preview)
+
+        let minibar = UIView()
+        minibar.backgroundColor = UIColor(white: 1, alpha: theme.isGlass ? 0.18 : 0.10)
+        minibar.layer.cornerRadius = 5
+        minibar.translatesAutoresizingMaskIntoConstraints = false
+        preview.addSubview(minibar)
+
+        let sparkle = UIImageView(image: UIImage(systemName: "sparkle"))
+        sparkle.tintColor = theme.isGlass
+            ? UIColor(hex: 0xB6F36B)
+            : UIColor(white: 1, alpha: 0.90)
+        sparkle.translatesAutoresizingMaskIntoConstraints = false
+        preview.addSubview(sparkle)
+
+        name.text = theme.title
+        name.font = Theme.font(ofSize: 13, weight: .semibold)
+        name.textColor = Theme.textPrimary
+        name.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(name)
+
+        detail.text = theme.subtitle
+        detail.font = Theme.font(ofSize: 10)
+        detail.textColor = Theme.textTertiary
+        detail.numberOfLines = 2
+        detail.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(detail)
+
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(icon)
+
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 126),
+            preview.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            preview.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            preview.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            preview.heightAnchor.constraint(equalToConstant: 48),
+            minibar.centerXAnchor.constraint(equalTo: preview.centerXAnchor),
+            minibar.centerYAnchor.constraint(equalTo: preview.centerYAnchor),
+            minibar.widthAnchor.constraint(equalToConstant: 46),
+            minibar.heightAnchor.constraint(equalToConstant: 10),
+            sparkle.centerXAnchor.constraint(equalTo: minibar.trailingAnchor, constant: 14),
+            sparkle.centerYAnchor.constraint(equalTo: preview.centerYAnchor),
+            sparkle.widthAnchor.constraint(equalToConstant: 12),
+            sparkle.heightAnchor.constraint(equalToConstant: 12),
+            name.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 11),
+            name.topAnchor.constraint(equalTo: preview.bottomAnchor, constant: 9),
+            name.trailingAnchor.constraint(lessThanOrEqualTo: icon.leadingAnchor, constant: -4),
+            detail.leadingAnchor.constraint(equalTo: name.leadingAnchor),
+            detail.topAnchor.constraint(equalTo: name.bottomAnchor, constant: 2),
+            detail.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            icon.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            icon.centerYAnchor.constraint(equalTo: name.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 18),
+            icon.heightAnchor.constraint(equalToConstant: 18)
+        ])
+        gradient.colors = theme.previewColors.map(\.cgColor)
+        updateStyle()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        gradient.frame = preview.bounds
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        updateStyle()
+    }
+
+    private func updateStyle() {
+        backgroundColor = isChosen
+            ? Theme.accent.withAlphaComponent(0.14)
+            : Theme.elevated
+        layer.borderWidth = isChosen ? 2 : 1
+        layer.borderColor = (isChosen ? Theme.accent : Theme.separator)
+            .resolvedColor(with: traitCollection).cgColor
+        let symbol = isChosen ? "checkmark.circle.fill" : "circle"
+        icon.image = UIImage(systemName: symbol)
+        icon.tintColor = isChosen ? Theme.accent : Theme.textTertiary
     }
 }
 

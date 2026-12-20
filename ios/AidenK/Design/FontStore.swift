@@ -33,28 +33,49 @@ final class FontStore {
 
     var displayName: String {
         guard let postScriptName,
-              let font = UIFont(name: postScriptName, size: 15) else { return "系统字体" }
+              let font = font(named: postScriptName, size: 15) else { return "系统字体" }
         return font.familyName
     }
 
     private init() {
+        postScriptName = nil
         if let path = defaults.string(forKey: Keys.importedFile) {
             registerSilently(URL(fileURLWithPath: path))
         }
-        postScriptName = defaults.string(forKey: Keys.postScriptName)
-    }
-
-    func setFont(postScriptName name: String?) {
-        let clean = name?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let clean, !clean.isEmpty, UIFont(name: clean, size: 15) != nil {
-            postScriptName = clean
-            defaults.set(clean, forKey: Keys.postScriptName)
+        let stored = defaults.string(forKey: Keys.postScriptName)
+        if let stored, font(named: stored, size: 15) != nil {
+            postScriptName = stored
         } else {
             postScriptName = nil
             defaults.removeObject(forKey: Keys.postScriptName)
-            defaults.removeObject(forKey: Keys.importedFile)
         }
-        NotificationCenter.default.post(name: FontStore.changed, object: self)
+    }
+
+    @discardableResult
+    func setFont(postScriptName name: String?) -> Bool {
+        let clean = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let clean, !clean.isEmpty else {
+            postScriptName = nil
+            defaults.removeObject(forKey: Keys.postScriptName)
+            notify()
+            return false
+        }
+        guard font(named: clean, size: 15) != nil else {
+            // Keep the previous selection instead of silently falling back to
+            // San Francisco when a picked descriptor has no usable face.
+            return false
+        }
+        postScriptName = clean
+        defaults.set(clean, forKey: Keys.postScriptName)
+        notify()
+        return true
+    }
+
+    @discardableResult
+    func setFont(descriptor: UIFontDescriptor) -> Bool {
+        let name = descriptor.postscriptName
+            ?? (descriptor.object(forKey: .name) as? String)
+        return setFont(postScriptName: name)
     }
 
     /// Copies a picked font into Application Support, registers it for this
@@ -78,14 +99,14 @@ final class FontStore {
 
         registerSilently(destination)
         guard let name = Self.fontPostScriptName(for: destination),
-              UIFont(name: name, size: 15) != nil else {
+              font(named: name, size: 15) != nil else {
             try? FileManager.default.removeItem(at: destination)
             throw ImportError.unreadable
         }
 
         defaults.set(destination.path, forKey: Keys.importedFile)
         setFont(postScriptName: name)
-        return UIFont(name: name, size: 15)?.familyName ?? name
+        return font(named: name, size: 15)?.familyName ?? name
     }
 
     func reset() {
@@ -94,12 +115,30 @@ final class FontStore {
 
     func font(size: CGFloat, weight: UIFont.Weight) -> UIFont {
         guard let postScriptName,
-              let base = UIFont(name: postScriptName, size: size) else {
+              let base = font(named: postScriptName, size: size) else {
             return .systemFont(ofSize: size, weight: weight)
         }
         let traits: [UIFontDescriptor.TraitKey: Any] = [.weight: weight.rawValue]
         let weighted = base.fontDescriptor.addingAttributes([.traits: traits])
         return UIFont(descriptor: weighted, size: size) ?? base
+    }
+
+    /// `UIFont(name:)` is the fast path, but fonts registered from a document
+    /// picker occasionally resolve only through their descriptor. Try both so
+    /// importing a TTF/OTF does not end in a silent system-font fallback.
+    private func font(named name: String, size: CGFloat) -> UIFont? {
+        if let direct = UIFont(name: name, size: size) { return direct }
+        let descriptor = UIFontDescriptor(fontAttributes: [.name: name])
+        return UIFont(descriptor: descriptor, size: size)
+    }
+
+    private func notify() {
+        // Let the picker finish dismissing before the shell tears down and
+        // rebuilds the six navigation stacks. Rebuilding inside the delegate
+        // callback can leave the picker without a presenter.
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: FontStore.changed, object: self)
+        }
     }
 
     private func registerSilently(_ url: URL) {

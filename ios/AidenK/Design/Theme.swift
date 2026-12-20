@@ -8,26 +8,81 @@ enum Theme {
         UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light }
     }
 
-    static let background = dynamic(dark: UIColor(hex: 0x08080B), light: UIColor(hex: 0xF4F4F7))
-    static let elevated = dynamic(dark: UIColor(hex: 0x121217), light: UIColor(hex: 0xFFFFFF))
-    static let card = dynamic(dark: UIColor(hex: 0x1A1A21), light: UIColor(hex: 0xFFFFFF))
-    static let chip = dynamic(dark: UIColor(hex: 0x22222B), light: UIColor(hex: 0xEBEBF0))
-    static let separator = dynamic(dark: UIColor(white: 1, alpha: 0.08), light: UIColor(white: 0, alpha: 0.08))
+    /// Skin-aware dynamic colour. 曜石 stays matte and near-black; 液态玻璃
+    /// lifts the same surface into a translucent pane over the shared artwork.
+    private static func skinDynamic(
+        dark: UIColor,
+        light: UIColor,
+        glassDark: UIColor? = nil,
+        glassLight: UIColor? = nil
+    ) -> UIColor {
+        UIColor { traits in
+            let glass = AppearanceStore.shared.visualTheme.isGlass
+            let isDark = traits.userInterfaceStyle == .dark
+            if glass {
+                return isDark ? (glassDark ?? dark) : (glassLight ?? light)
+            }
+            return isDark ? dark : light
+        }
+    }
+
+    static let background = skinDynamic(
+        dark: UIColor(hex: 0x08080B), light: UIColor(hex: 0xF4F4F7),
+        glassDark: UIColor(hex: 0x081210), glassLight: UIColor(hex: 0xF1F7F3)
+    )
+    static let elevated = skinDynamic(
+        dark: UIColor(hex: 0x121217), light: UIColor(hex: 0xFFFFFF),
+        glassDark: UIColor(white: 1, alpha: 0.075), glassLight: UIColor(white: 1, alpha: 0.66)
+    )
+    static let card = skinDynamic(
+        dark: UIColor(hex: 0x1A1A21), light: UIColor(hex: 0xFFFFFF),
+        glassDark: UIColor(white: 1, alpha: 0.095), glassLight: UIColor(white: 1, alpha: 0.72)
+    )
+    static let chip = skinDynamic(
+        dark: UIColor(hex: 0x22222B), light: UIColor(hex: 0xEBEBF0),
+        glassDark: UIColor(white: 1, alpha: 0.14), glassLight: UIColor(white: 0, alpha: 0.06)
+    )
+    static let separator = skinDynamic(
+        dark: UIColor(white: 1, alpha: 0.08), light: UIColor(white: 0, alpha: 0.08),
+        glassDark: UIColor(white: 1, alpha: 0.16), glassLight: UIColor(white: 0, alpha: 0.10)
+    )
     static let textPrimary = dynamic(dark: UIColor(white: 1, alpha: 0.96), light: UIColor(hex: 0x111114))
     static let textSecondary = dynamic(dark: UIColor(white: 1, alpha: 0.64), light: UIColor(hex: 0x5A5A64))
     static let textTertiary = dynamic(dark: UIColor(white: 1, alpha: 0.42), light: UIColor(hex: 0x8C8C96))
-    static let accent = UIColor(hex: 0xFF3B5C)
+    static let accent = UIColor { _ in
+        AppearanceStore.shared.visualTheme.isGlass
+            ? UIColor(hex: 0xB6F36B)
+            : UIColor(hex: 0xFF3B5C)
+    }
 
-    static let navBackground = dynamic(dark: UIColor(hex: 0x1B1B1E).withAlphaComponent(0.96),
-                                       light: UIColor(white: 1, alpha: 0.94))
-    static let navBorder = dynamic(dark: UIColor(white: 1, alpha: 0.08),
-                                   light: UIColor(white: 0, alpha: 0.08))
+    static let navBackground = skinDynamic(
+        dark: UIColor(hex: 0x1B1B1E).withAlphaComponent(0.96),
+        light: UIColor(white: 1, alpha: 0.94),
+        glassDark: UIColor(white: 1, alpha: 0.10),
+        glassLight: UIColor(white: 1, alpha: 0.58)
+    )
+    static let navBorder = skinDynamic(
+        dark: UIColor(white: 1, alpha: 0.08),
+        light: UIColor(white: 0, alpha: 0.08),
+        glassDark: UIColor(white: 1, alpha: 0.24),
+        glassLight: UIColor(white: 1, alpha: 0.72)
+    )
     static let navText = dynamic(dark: UIColor(white: 1, alpha: 0.90),
                                  light: UIColor(hex: 0x2B2B31))
-    static let navSelectedBackground = dynamic(dark: UIColor(hex: 0x3A0D12),
-                                                light: UIColor(hex: 0xFFE4E9))
-    static let navSelectedText = dynamic(dark: UIColor(hex: 0xFF3B5C),
-                                         light: UIColor(hex: 0xD81E43))
+    static let navSelectedBackground = skinDynamic(
+        dark: UIColor(hex: 0x3A0D12), light: UIColor(hex: 0xFFE4E9),
+        glassDark: UIColor(hex: 0xB6F36B, alpha: 0.22), glassLight: UIColor(hex: 0x6B8B25, alpha: 0.16)
+    )
+    static let navSelectedText = UIColor { traits in
+        if AppearanceStore.shared.visualTheme.isGlass {
+            return traits.userInterfaceStyle == .dark
+                ? UIColor(hex: 0xC9FF7A)
+                : UIColor(hex: 0x4F6B18)
+        }
+        return traits.userInterfaceStyle == .dark
+            ? UIColor(hex: 0xFF3B5C)
+            : UIColor(hex: 0xD81E43)
+    }
 
     static let douyin = UIColor(hex: 0xFE2C55)
     static let hongguo = UIColor(hex: 0xFF6A1A)
@@ -48,8 +103,20 @@ enum Theme {
     static let corner: CGFloat = 14
     static let posterCorner: CGFloat = 12
 
+    /// i短剧 uses a calmer scale than a stock UIKit screen: body copy sits one
+    /// point above the old Above sizes, while very large display headings are
+    /// pulled back so the page title does not overpower cards.
+    private static func scaled(_ size: CGFloat) -> CGFloat {
+        switch size {
+        case 28...: return (size * 0.76).rounded()
+        case 22..<28: return (size * 0.84).rounded()
+        case ...17: return size + 1
+        default: return size
+        }
+    }
+
     static func font(ofSize size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
-        FontStore.shared.font(size: size, weight: weight)
+        FontStore.shared.font(size: scaled(size), weight: weight)
     }
 
     static func accent(for mode: String) -> UIColor {
