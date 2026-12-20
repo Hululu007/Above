@@ -1,0 +1,65 @@
+{
+  "name": "Above",
+  "subtitle": "抖音 · 红果 · 人人影视聚合",
+  "description": "Above 聚合版：一个 App 看抖音、红果短剧、人人影视。内置 Go 核心，支持插件导入、插件订阅与自定义背景。",
+  "iconURL": "https://raw.githubusercontent.com/Xg-ju/Above/sidestore/source/icon.png",
+  "website": "https://github.com/Xg-ju/Above",
+  "tintColor": "#FF3B5C",
+  "featuredApps": [
+    "com.aidenk.aggregator"
+  ],
+  "apps": [
+    {
+      "name": "Above",
+      "bundleIdentifier": "com.aidenk.aggregator",
+      "developerName": "2004",
+      "subtitle": "六个入口，聚合抖音、红果、人人影视",
+      "localizedDescription": "Above 是「Go 核心 + UIKit 壳」的聚合影视 App。\n\n• 顶部悬浮六项导航：发现、搜索、片库、资源、音乐、我的\n• 内置抖音、红果短剧、人人影视\n• 支持从链接、文件、插件市场导入插件\n• 支持保存插件订阅索引\n• 外观与主题：五种预设、相册自定义背景、暗度与模糊调节\n\nSideStore 会自动签名安装；如果启动时提示聚合内核未启动，请先确认 SideStore 的签名与网络权限。",
+      "iconURL": "https://raw.githubusercontent.com/Xg-ju/Above/sidestore/source/icon.png",
+      "tintColor": "#FF3B5C",
+      "category": "entertainment",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "1.0.2",
+          "buildVersion": "12",
+          "marketingVersion": "1.0.2 (12)",
+          "date": "2026-12-20T13:51:10Z",
+          "localizedDescription": "新增顶部悬浮六项导航；设置加入「外观与主题」，支持五种预设、相册自定义背景、暗度与模糊；资源页和顶部菜单加入插件订阅入口。",
+          "downloadURL": "https://github.com/Xg-ju/Above/releases/download/Above-1.0.2b12-unsigned/Above-1.0.2b12-unsigned.ipa",
+          "size": 12443234,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "1.0.1",
+          "buildVersion": "10",
+          "marketingVersion": "1.0.1 (10)",
+          "date": "2026-12-20T12:59:54Z",
+          "localizedDescription": "插件导入与插件即平台；平台/频道栏支持横向滚动。",
+          "downloadURL": "https://github.com/Xg-ju/Above/releases/download/Above-1.0.1b10-unsigned/Above-1.0.1b10-unsigned.ipa",
+          "size": 12382506,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Above 需要访问本机内核接口来聚合视频内容。",
+          "NSPhotoLibraryAddUsageDescription": "Above 需要写入相册，用来保存储存下来的图片。",
+          "NSPhotoLibraryUsageDescription": "Above 需要从相册选择一张图片，用作 App 的自定义背景。"
+        }
+      }
+    }
+  ],
+  "news": [
+    {
+      "title": "Above 1.0.2 已发布",
+      "identifier": "above-1.0.2",
+      "caption": "六项悬浮导航、外观与主题、自定义背景、插件订阅入口。",
+      "date": "2026-12-20",
+      "tintColor": "#FF3B5C",
+      "notify": false,
+      "appID": "com.aidenk.aggregator"
+    }
+  ]
+}
