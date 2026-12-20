@@ -21,6 +21,7 @@ final class PosterCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         contentView.backgroundColor = .clear
+        contentView.isUserInteractionEnabled = true
         clipsToBounds = false
 
         cover.contentMode = .scaleAspectFill

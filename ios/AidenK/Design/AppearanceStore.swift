@@ -145,7 +145,13 @@ final class AppearanceStore {
 
     var usesPhoto: Bool { photo != nil }
     var summary: String {
-        let background = photo != nil ? "自定义图片" : preset.title(for: UITraitCollection.current.userInterfaceStyle)
+        let style: UIUserInterfaceStyle
+        switch mode {
+        case .light: style = .light
+        case .dark: style = .dark
+        case .system: style = UITraitCollection.current.userInterfaceStyle
+        }
+        let background = photo != nil ? "自定义图片" : preset.title(for: style)
         return "\(visualTheme.title) · \(mode.title) · \(background)"
     }
 
