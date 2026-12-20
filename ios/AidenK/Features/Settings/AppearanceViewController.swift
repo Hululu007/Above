@@ -1,5 +1,6 @@
 import UIKit
 import PhotosUI
+import UniformTypeIdentifiers
 
 /// 设置 → 外观与主题。Presets, a photo from the library, and two sliders that
 /// dim / blur the shared background.
@@ -40,6 +41,18 @@ final class AppearanceViewController: UIViewController {
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .default }
 
+    private func pickFontFile() {
+        let types = ["ttf", "otf", "ttc", "otc"].compactMap { UTType(filenameExtension: $0) }
+        guard !types.isEmpty else {
+            showToast("当前系统不支持字体文件选择", in: view)
+            return
+        }
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+        picker.delegate = self
+        picker.allowsMultipleSelection = false
+        present(picker, animated: true)
+    }
+
     private func pickPhoto() {
         var config = PHPickerConfiguration(photoLibrary: .shared())
         config.filter = .images
@@ -51,23 +64,24 @@ final class AppearanceViewController: UIViewController {
 }
 
 extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 6 }
+    func numberOfSections(in tableView: UITableView) -> Int { 7 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
-        case 0, 1, 2: return 1
-        case 3, 4, 5: return 2
-        default: return 0
+        case 0, 1, 3: return 1
+        case 2, 4, 5: return 2
+        default: return 3
         }
     }
 
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
         case 1: return "颜色模式"
-        case 2: return "背景"
-        case 3: return "自定义图片"
-        case 4: return "调整"
-        case 5: return "字体"
+        case 2: return "导航栏"
+        case 3: return "背景"
+        case 4: return "自定义图片"
+        case 5: return "调整"
+        case 6: return "字体"
         default: return nil
         }
     }
@@ -76,8 +90,10 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
         switch section {
         case 1:
             return "跟随系统会随 iOS 深色模式切换；播放器始终保持纯黑，避免影响画面。"
-        case 5:
-            return "字体只改变界面文字，不改变海报与视频画面。"
+        case 2:
+            return "「导航栏」已合并显示内容与顺序，入口会立即应用到顶部胶囊。"
+        case 6:
+            return "字体只改变界面文字，不改变海报与视频画面。也可以从文件导入 .ttf / .otf / .ttc。"
         default:
             return nil
         }
@@ -86,8 +102,8 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         switch indexPath.section {
         case 0: return 196
-        case 2: return 116
-        case 4: return 78
+        case 3: return 116
+        case 5: return 78
         default: return 58
         }
     }
@@ -106,13 +122,38 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
             }
             return cell
         case 2:
+            if indexPath.row == 0 {
+                let cell = tableView.dequeueReusableCell(withIdentifier: "plain-nav", for: indexPath)
+                cell.backgroundColor = Theme.elevated
+                cell.textLabel?.text = "自定义导航内容"
+                cell.textLabel?.textColor = Theme.textPrimary
+                cell.accessoryView = nil
+                cell.accessoryType = .none
+                cell.selectionStyle = .none
+                let toggle = UISwitch()
+                toggle.isOn = NavPreferences.shared.customEnabled
+                toggle.onTintColor = Theme.accent
+                toggle.addTarget(self, action: #selector(navToggleChanged(_:)), for: .valueChanged)
+                cell.accessoryView = toggle
+                return cell
+            }
+            let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "plain-nav-edit")
+            cell.backgroundColor = Theme.elevated
+            cell.textLabel?.text = "显示内容与顺序"
+            cell.detailTextLabel?.text = NavPreferences.shared.visibleItems.map(\.title).joined(separator: " · ")
+            cell.textLabel?.textColor = Theme.textPrimary
+            cell.detailTextLabel?.textColor = Theme.textTertiary
+            cell.accessoryType = .disclosureIndicator
+            cell.selectionStyle = .default
+            return cell
+        case 3:
             let cell = tableView.dequeueReusableCell(withIdentifier: AppearancePresetCell.reuseID, for: indexPath) as! AppearancePresetCell
             cell.configure(selected: AppearanceStore.shared.preset) { preset in
                 AppearanceStore.shared.setPreset(preset)
                 tableView.reloadData()
             }
             return cell
-        case 3:
+        case 4:
             let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "plain")
             cell.backgroundColor = Theme.elevated
             cell.textLabel?.textColor = Theme.textPrimary
@@ -132,10 +173,10 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
                 cell.selectionStyle = hasPhoto ? .default : .none
             }
             return cell
-        case 4:
+        case 5:
             let cell = tableView.dequeueReusableCell(withIdentifier: AppearanceSliderCell.reuseID, for: indexPath) as! AppearanceSliderCell
             if indexPath.row == 0 {
-                cell.configure(title: "暗度", value: AppearanceStore.shared.dim, range: 0.08...0.82) { value in
+                cell.configure(title: "暗度", value: AppearanceStore.shared.dim, range: 0...0.82) { value in
                     AppearanceStore.shared.setDim(value)
                 }
             } else {
@@ -156,6 +197,11 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
                 cell.detailTextLabel?.text = FontStore.shared.displayName
                 cell.accessoryType = .disclosureIndicator
                 cell.selectionStyle = .default
+            } else if indexPath.row == 1 {
+                cell.textLabel?.text = "从文件导入字体"
+                cell.detailTextLabel?.text = "TTF / OTF / TTC"
+                cell.accessoryType = .disclosureIndicator
+                cell.selectionStyle = .default
             } else {
                 let custom = FontStore.shared.postScriptName != nil
                 cell.textLabel?.text = "恢复系统字体"
@@ -169,21 +215,32 @@ extension AppearanceViewController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        if indexPath.section == 3 {
+        if indexPath.section == 2 {
+            if indexPath.row == 1 {
+                navigationController?.pushViewController(NavigationViewController(), animated: true)
+            }
+        } else if indexPath.section == 4 {
             if indexPath.row == 0 {
                 pickPhoto()
             } else if AppearanceStore.shared.usesPhoto {
                 AppearanceStore.shared.removePhoto()
                 tableView.reloadData()
             }
-        } else if indexPath.section == 5 {
+        } else if indexPath.section == 6 {
             if indexPath.row == 0 {
                 pickFont()
+            } else if indexPath.row == 1 {
+                pickFontFile()
             } else if FontStore.shared.postScriptName != nil {
                 FontStore.shared.reset()
                 tableView.reloadData()
             }
         }
+    }
+
+    @objc private func navToggleChanged(_ sender: UISwitch) {
+        NavPreferences.shared.setCustomEnabled(sender.isOn)
+        table.reloadData()
     }
 }
 
@@ -206,6 +263,19 @@ extension AppearanceViewController: UIFontPickerViewControllerDelegate {
         guard let descriptor = viewController.selectedFontDescriptor else { return }
         FontStore.shared.setFont(postScriptName: descriptor.postscriptName)
         table.reloadData()
+    }
+}
+
+extension AppearanceViewController: UIDocumentPickerDelegate {
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else { return }
+        do {
+            let name = try FontStore.shared.importFont(from: url)
+            table.reloadData()
+            showToast("已导入字体：\(name)", in: view)
+        } catch {
+            showToast(error.localizedDescription, in: view)
+        }
     }
 }
 
@@ -235,6 +305,7 @@ private final class AppearancePreviewCell: UITableViewCell {
     private let card = UIView()
     private let background = ThemeBackgroundView()
     private let pill = UIView()
+    private let navStack = UIStackView()
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -271,19 +342,10 @@ private final class AppearancePreviewCell: UITableViewCell {
         pill.layer.cornerCurve = .continuous
         card.addSubview(pill)
 
-        let labels = NavPreferences.shared.visibleItems.map(\.title)
-        let stack = UIStackView(arrangedSubviews: labels.map { text in
-            let label = UILabel()
-            label.text = text
-            label.font = Theme.font(ofSize: 9, weight: .semibold)
-            label.textColor = text == "发现" ? UIColor(hex: 0xFF3B5C) : UIColor(white: 1, alpha: 0.82)
-            label.textAlignment = .center
-            return label
-        })
-        stack.axis = .horizontal
-        stack.distribution = .fillEqually
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        pill.addSubview(stack)
+        navStack.axis = .horizontal
+        navStack.distribution = .fillEqually
+        navStack.translatesAutoresizingMaskIntoConstraints = false
+        pill.addSubview(navStack)
 
         NSLayoutConstraint.activate([
             card.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
@@ -302,16 +364,27 @@ private final class AppearancePreviewCell: UITableViewCell {
             pill.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
             pill.widthAnchor.constraint(equalToConstant: 216),
             pill.heightAnchor.constraint(equalToConstant: 26),
-            stack.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: 6),
-            stack.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -6),
-            stack.topAnchor.constraint(equalTo: pill.topAnchor),
-            stack.bottomAnchor.constraint(equalTo: pill.bottomAnchor)
+            navStack.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: 6),
+            navStack.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -6),
+            navStack.topAnchor.constraint(equalTo: pill.topAnchor),
+            navStack.bottomAnchor.constraint(equalTo: pill.bottomAnchor)
         ])
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func configure() {}
+    func configure() {
+        navStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let items = NavPreferences.shared.visibleItems
+        for (index, item) in items.enumerated() {
+            let label = UILabel()
+            label.text = item.title
+            label.font = Theme.font(ofSize: 9, weight: .semibold)
+            label.textColor = index == 0 ? UIColor(hex: 0xFF3B5C) : UIColor(white: 1, alpha: 0.82)
+            label.textAlignment = .center
+            navStack.addArrangedSubview(label)
+        }
+    }
 }
 
 private final class PresetTile: UIControl {

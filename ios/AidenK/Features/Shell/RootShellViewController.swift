@@ -63,6 +63,15 @@ final class RootShellViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        // UITabBarController inserts its own transition view between
+        // `tabs.view` and the selected navigation controller. Keep every
+        // intermediate layer transparent, otherwise the shared gradient is
+        // hidden behind a system background and changing a preset looks like
+        // nothing happened.
+        for sub in tabs.view.subviews where sub !== tabs.tabBar {
+            sub.backgroundColor = .clear
+            sub.isOpaque = false
+        }
         if navBar != nil { view.bringSubviewToFront(navBar) }
     }
 
@@ -92,6 +101,8 @@ final class RootShellViewController: UIViewController {
             return nav
         }
         tabs.viewControllers = navs
+        tabs.view.backgroundColor = .clear
+        tabs.view.isOpaque = false
     }
 
     private func buildNavBar() {
@@ -165,6 +176,7 @@ final class RootShellViewController: UIViewController {
 
     @objc private func appearanceChanged() {
         applyInterfaceStyle()
+        background.refresh()
         configureAllNavigationBars()
     }
 

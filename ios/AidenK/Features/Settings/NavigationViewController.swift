@@ -1,9 +1,16 @@
 import UIKit
 
-/// 设置 → 导航栏。最多固定 5 个入口；开关关闭时使用默认的五项顺序。
+/// 外观与主题 → 导航栏。显示内容和顺序放在同一张表里：上面的一行是开关，
+/// 中间是当前导航（可按住右侧把手拖动排序），下面是还没加入的入口。
 final class NavigationViewController: UIViewController {
     private let table = UITableView(frame: .zero, style: .insetGrouped)
     private var prefs: NavPreferences { .shared }
+
+    private var visible: [NavItem] { prefs.visibleItems }
+    private var hidden: [NavItem] {
+        let shown = Set(prefs.visibleIDs)
+        return NavCatalog.all.filter { !shown.contains($0.id) }
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -13,11 +20,14 @@ final class NavigationViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
 
         table.backgroundColor = .clear
+        table.isOpaque = false
         table.separatorColor = Theme.separator
         table.dataSource = self
         table.delegate = self
         table.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
         table.translatesAutoresizingMaskIntoConstraints = false
+        table.isEditing = true
+        table.allowsSelectionDuringEditing = true
         view.addSubview(table)
 
         NSLayoutConstraint.activate([
@@ -36,39 +46,35 @@ final class NavigationViewController: UIViewController {
     @objc private func changed() {
         table.reloadData()
     }
-
-    private var rows: [NavItem] { NavCatalog.all }
-
-    private func isVisible(_ item: NavItem) -> Bool {
-        prefs.visibleIDs.contains(item.id)
-    }
 }
 
 extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 3 }
+    func numberOfSections(in tableView: UITableView) -> Int { 4 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
-        case 0: return 1
-        case 1: return rows.count
-        default: return 1
+        case 0, 3: return 1
+        case 1: return visible.count
+        default: return hidden.count
         }
     }
 
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
-        case 1: return "显示内容"
-        case 2: return "顺序"
+        case 1: return "显示内容与顺序"
+        case 2: return hidden.isEmpty ? nil : "更多内容"
         default: return nil
         }
     }
 
     func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         switch section {
+        case 0:
+            return "关闭后固定使用默认的「发现、搜索、片库、资源、我的」。"
         case 1:
-            return "最多 5 个。关闭自定义开关时使用默认的「发现、搜索、片库、资源、我的」。"
+            return "最多 5 个。按住右侧把手拖动即可调整顺序，点按可移出导航栏。"
         case 2:
-            return "调整后的顺序会立即应用到顶部导航。"
+            return hidden.isEmpty ? nil : "点按加入导航栏；已满 5 个时需要先移出一个。"
         default:
             return nil
         }
@@ -82,6 +88,7 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
         cell.accessoryView = nil
         cell.accessoryType = .none
         cell.selectionStyle = .none
+        cell.showsReorderControl = false
 
         switch indexPath.section {
         case 0:
@@ -92,93 +99,27 @@ extension NavigationViewController: UITableViewDataSource, UITableViewDelegate {
             toggle.addTarget(self, action: #selector(toggleCustom(_:)), for: .valueChanged)
             cell.accessoryView = toggle
         case 1:
-            let item = rows[indexPath.row]
+            let item = visible[indexPath.row]
             cell.textLabel?.text = item.title
             cell.textLabel?.textColor = prefs.customEnabled ? Theme.textPrimary : Theme.textTertiary
-            if isVisible(item) {
-                cell.accessoryType = .checkmark
-                cell.tintColor = Theme.accent
-            }
+            cell.showsReorderControl = prefs.customEnabled
+            cell.selectionStyle = prefs.customEnabled ? .default : .none
+        case 2:
+            let item = hidden[indexPath.row]
+            cell.textLabel?.text = item.title
+            cell.textLabel?.textColor = prefs.customEnabled ? Theme.textPrimary : Theme.textTertiary
+            let add = UILabel()
+            add.text = prefs.customEnabled ? "加入" : "已关闭"
+            add.font = Theme.font(ofSize: 12, weight: .medium)
+            add.textColor = prefs.customEnabled ? Theme.accent : Theme.textTertiary
+            add.sizeToFit()
+            cell.accessoryView = add
             cell.selectionStyle = prefs.customEnabled ? .default : .none
         default:
-            cell.textLabel?.text = "调整顺序"
-            cell.detailTextLabel?.text = prefs.visibleItems.map(\.title).joined(separator: " · ")
-            cell.accessoryType = .disclosureIndicator
+            cell.textLabel?.text = "恢复默认"
+            cell.textLabel?.textColor = Theme.accent
             cell.selectionStyle = .default
         }
-        return cell
-    }
-
-    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        tableView.deselectRow(at: indexPath, animated: true)
-        guard indexPath.section == 1 else {
-            if indexPath.section == 2 {
-                navigationController?.pushViewController(NavOrderViewController(), animated: true)
-            }
-            return
-        }
-        guard prefs.customEnabled else {
-            showToast("先打开自定义导航内容", in: view)
-            return
-        }
-        let item = rows[indexPath.row]
-        if !prefs.toggle(item.id), isVisible(item) == false {
-            showToast("最多只能放 5 个", in: view)
-        }
-        table.reloadData()
-    }
-
-    @objc private func toggleCustom(_ sender: UISwitch) {
-        prefs.setCustomEnabled(sender.isOn)
-        table.reloadData()
-    }
-}
-
-/// Drag to reorder the currently visible five (or fewer) entries.
-final class NavOrderViewController: UIViewController {
-    private let table = UITableView(frame: .zero, style: .insetGrouped)
-    private var items: [NavItem] { NavPreferences.shared.visibleItems }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = .clear
-        view.isOpaque = false
-        title = "调整顺序"
-        navigationItem.largeTitleDisplayMode = .never
-
-        table.backgroundColor = .clear
-        table.separatorColor = Theme.separator
-        table.dataSource = self
-        table.delegate = self
-        table.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
-        table.isEditing = true
-        table.allowsSelectionDuringEditing = false
-        table.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(table)
-
-        NSLayoutConstraint.activate([
-            table.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            table.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            table.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            table.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        ])
-    }
-}
-
-extension NavOrderViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 1 }
-    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { items.count }
-
-    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        "按住右侧把手拖动，松手后立即生效。"
-    }
-
-    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
-        cell.backgroundColor = Theme.elevated
-        cell.textLabel?.text = items[indexPath.row].title
-        cell.textLabel?.textColor = Theme.textPrimary
-        cell.selectionStyle = .none
         return cell
     }
 
@@ -187,10 +128,54 @@ extension NavOrderViewController: UITableViewDataSource, UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
-        true
+        indexPath.section == 1 && prefs.customEnabled
+    }
+
+    func tableView(_ tableView: UITableView, targetIndexPathForMoveFromRowAt sourceIndexPath: IndexPath,
+                   toProposedIndexPath proposedDestinationIndexPath: IndexPath) -> IndexPath {
+        guard sourceIndexPath.section == 1, proposedDestinationIndexPath.section == 1 else {
+            return sourceIndexPath
+        }
+        return proposedDestinationIndexPath
     }
 
     func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
-        NavPreferences.shared.move(from: sourceIndexPath.row, to: destinationIndexPath.row)
+        guard sourceIndexPath.section == 1, destinationIndexPath.section == 1 else { return }
+        prefs.move(from: sourceIndexPath.row, to: destinationIndexPath.row)
+        table.reloadData()
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        switch indexPath.section {
+        case 1:
+            guard prefs.customEnabled else { return }
+            guard visible.count > 1 else {
+                showToast("至少保留一个导航项", in: view)
+                return
+            }
+            prefs.toggle(visible[indexPath.row].id)
+            table.reloadData()
+        case 2:
+            guard prefs.customEnabled else {
+                showToast("先打开自定义导航内容", in: view)
+                return
+            }
+            let item = hidden[indexPath.row]
+            if !prefs.toggle(item.id) {
+                showToast("最多只能放 5 个", in: view)
+            }
+            table.reloadData()
+        case 3:
+            prefs.reset()
+            table.reloadData()
+        default:
+            break
+        }
+    }
+
+    @objc private func toggleCustom(_ sender: UISwitch) {
+        prefs.setCustomEnabled(sender.isOn)
+        table.reloadData()
     }
 }

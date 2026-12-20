@@ -141,7 +141,7 @@ final class AppearanceStore {
     }
 
     func setDim(_ value: CGFloat) {
-        dim = min(max(value, 0.08), 0.82)
+        dim = min(max(value, 0), 0.82)
         defaults.set(Double(dim), forKey: Keys.dim)
         notify()
     }
@@ -205,6 +205,8 @@ final class ThemeBackgroundView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
+        isOpaque = false
+        backgroundColor = .clear
         clipsToBounds = true
 
         gradient.startPoint = CGPoint(x: 0, y: 0)
@@ -262,6 +264,13 @@ final class ThemeBackgroundView: UIView {
         dimView.frame = bounds
     }
 
+    /// Re-applies the current preset, photo, dim and blur. The shell calls this
+    /// explicitly when the appearance changes so changing a background is
+    /// visible immediately, even while the settings sheet is still on screen.
+    func refresh() {
+        apply()
+    }
+
     private func apply() {
         let store = AppearanceStore.shared
         let light = traitCollection.userInterfaceStyle == .light
@@ -281,12 +290,15 @@ final class ThemeBackgroundView: UIView {
         blurView.isHidden = store.blur < 0.5
 
         dimView.backgroundColor = light ? .white : .black
-        dimView.alpha = light ? min(0.72, max(0.42, store.dim + 0.18)) : store.dim
+        // A light theme used to paint a nearly opaque white sheet over the
+        // chosen photo/gradient. Keep only a soft scrim so the background is
+        // actually visible; 暗度 = 0 means no scrim at all.
+        dimView.alpha = light ? min(0.40, max(0, store.dim * 0.55)) : store.dim
         vignette.colors = [
-            (light ? UIColor(white: 1, alpha: 0.22) : UIColor(white: 0, alpha: 0.34)).cgColor,
+            (light ? UIColor(white: 1, alpha: 0.12) : UIColor(white: 0, alpha: 0.34)).cgColor,
             UIColor.clear.cgColor,
             UIColor.clear.cgColor,
-            (light ? UIColor(white: 1, alpha: 0.34) : UIColor(white: 0, alpha: 0.62)).cgColor
+            (light ? UIColor(white: 1, alpha: 0.20) : UIColor(white: 0, alpha: 0.62)).cgColor
         ]
     }
 }

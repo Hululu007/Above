@@ -92,13 +92,13 @@ final class SettingsViewController: UIViewController {
 }
 
 extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 6 }
+    func numberOfSections(in tableView: UITableView) -> Int { 5 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
-        case 0, 1: return 1
-        case 2: return platforms.count
-        case 3, 4: return 1
+        case 0: return 1
+        case 1: return platforms.count
+        case 2, 3: return 1
         default: return 3
         }
     }
@@ -106,10 +106,9 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
         case 0: return "外观与主题"
-        case 1: return "导航栏"
-        case 2: return "平台账号"
-        case 3: return "插件"
-        case 4: return "存储"
+        case 1: return "平台账号"
+        case 2: return "插件"
+        case 3: return "存储"
         default: return "关于"
         }
     }
@@ -130,14 +129,6 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             cell.accessoryView = accessoryLabel(AppearanceStore.shared.summary)
             cell.selectionStyle = .default
         case 1:
-            cell.textLabel?.text = "自定义导航内容"
-            let toggle = UISwitch()
-            toggle.isOn = NavPreferences.shared.customEnabled
-            toggle.onTintColor = Theme.accent
-            toggle.addTarget(self, action: #selector(navToggleChanged(_:)), for: .valueChanged)
-            cell.accessoryView = toggle
-            cell.selectionStyle = .none
-        case 2:
             let platform = platforms[indexPath.row]
             cell.textLabel?.text = platform.title
             cell.detailTextLabel?.text = nil
@@ -148,12 +139,12 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             label.sizeToFit()
             cell.accessoryView = label
             cell.selectionStyle = .default
-        case 3:
+        case 2:
             cell.textLabel?.text = "插件管理"
             cell.accessoryType = .disclosureIndicator
             cell.accessoryView = accessoryLabel("市场 · 导入")
             cell.selectionStyle = .default
-        case 4:
+        case 3:
             cell.textLabel?.text = "清除封面缓存"
             cell.selectionStyle = .default
         default:
@@ -188,8 +179,6 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
         if indexPath.section == 0 {
             navigationController?.pushViewController(AppearanceViewController(), animated: true)
         } else if indexPath.section == 1 {
-            navigationController?.pushViewController(NavigationViewController(), animated: true)
-        } else if indexPath.section == 2 {
             let platform = platforms[indexPath.row]
             if platform.isWeb {
                 presentWeb(platform)
@@ -198,17 +187,12 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             } else {
                 showToast("\(platform.title) 免登录，直接看", in: view)
             }
-        } else if indexPath.section == 3 {
+        } else if indexPath.section == 2 {
             navigationController?.pushViewController(PluginListViewController(), animated: true)
-        } else if indexPath.section == 4 {
+        } else if indexPath.section == 3 {
             ImageLoader.shared.clear()
             showToast("封面缓存已清除", in: view)
         }
-    }
-
-    @objc private func navToggleChanged(_ sender: UISwitch) {
-        NavPreferences.shared.setCustomEnabled(sender.isOn)
-        table.reloadData()
     }
 
     private func presentWeb(_ platform: AppPlatform) {
