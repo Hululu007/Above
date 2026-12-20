@@ -4,7 +4,7 @@ import UIKit
 /// switch between 跟随系统 / 浅色 / 深色 without rebuilding every screen. Each
 /// platform keeps one accent colour so a card's origin is readable at a glance.
 enum Theme {
-    private static func dynamic(dark: UIColor, light: UIColor) -> UIColor {
+    private static func dynamic(light: UIColor, dark: UIColor) -> UIColor {
         UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light }
     }
 
@@ -84,8 +84,8 @@ enum Theme {
         glassDark: UIColor(white: 1, alpha: 0.24),
         glassLight: UIColor(white: 1, alpha: 0.72)
     )
-    static let navText = dynamic(dark: UIColor(white: 1, alpha: 0.90),
-                                 light: UIColor(hex: 0x11141E, alpha: 0.88))
+    static let navText = dynamic(light: UIColor(hex: 0x11141E, alpha: 0.88),
+                                 dark: UIColor(white: 1, alpha: 0.90))
     static let navSelectedBackground = UIColor { traits in
         let base = AppearanceStore.shared.customAccent ?? Theme.douyin
         return base.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.18 : 0.12)
