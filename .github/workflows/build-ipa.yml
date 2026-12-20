@@ -1,0 +1,49 @@
+name: build-ipa
+
+# Builds the unsigned IPA on a macOS runner and publishes it as a Release so
+# the phone can download it straight from GitHub.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    name: unsigned iOS IPA
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build unsigned IPA
+        run: bash scripts/ci-build-ipa.sh
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Publish Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IPA="$(ls build/*.ipa | head -1)"
+          NAME="$(basename "$IPA" .ipa)"
+          gh release create "$NAME" "$IPA" \
+            --title "$NAME" \
+            --notes "AidenK 聚合版（抖音 · 红果 · 人人影视），未签名 IPA，需自签后安装。" \
+            --latest || gh release upload "$NAME" "$IPA" --clobber
