@@ -84,7 +84,33 @@ final class RootShellViewController: UIViewController {
             sub.layer.backgroundColor = UIColor.clear.cgColor
         }
         tabs.view.sendSubviewToBack(background)
+        clearNavigationContainerBackgrounds()
         if navBar != nil { view.bringSubviewToFront(navBar) }
+    }
+
+    /// UINavigationController wraps each page in private container views whose
+    /// default background is an opaque system colour on some iOS builds. The
+    /// pages themselves are transparent, so clear those wrappers too; otherwise
+    /// the chosen background only shows in the safe-area margins.
+    private func clearNavigationContainerBackgrounds() {
+        for nav in navs {
+            for sub in nav.view.subviews where sub !== nav.navigationBar {
+                clearContainerBackground(sub, depth: 0)
+            }
+        }
+    }
+
+    private func clearContainerBackground(_ view: UIView, depth: Int) {
+        guard depth < 3 else { return }
+        if view is UIScrollView || view is UITableView || view is UICollectionView {
+            return
+        }
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.layer.backgroundColor = UIColor.clear.cgColor
+        for sub in view.subviews {
+            clearContainerBackground(sub, depth: depth + 1)
+        }
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .default }
