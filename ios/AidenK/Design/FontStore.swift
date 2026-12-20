@@ -77,7 +77,7 @@ final class FontStore {
         }
 
         registerSilently(destination)
-        guard let name = Self.postScriptName(for: destination),
+        guard let name = Self.fontPostScriptName(for: destination),
               UIFont(name: name, size: 15) != nil else {
             try? FileManager.default.removeItem(at: destination)
             throw ImportError.unreadable
@@ -108,11 +108,11 @@ final class FontStore {
         _ = CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error)
     }
 
-    private static func postScriptName(for url: URL) -> String? {
+    private static func fontPostScriptName(for url: URL) -> String? {
         let attributes: [CFString: Any] = [kCTFontURLAttribute: url]
         let descriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
-        guard let raw = CTFontDescriptorCopyAttribute(descriptor, kCTFontNameAttribute) else { return nil }
-        return raw as? String
+        let font = CTFontCreateWithFontDescriptor(descriptor, 15, nil)
+        return CTFontCopyPostScriptName(font) as String
     }
 
     private static func fontFolder() -> URL {

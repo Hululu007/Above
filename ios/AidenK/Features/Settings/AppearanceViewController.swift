@@ -43,11 +43,8 @@ final class AppearanceViewController: UIViewController {
 
     private func pickFontFile() {
         let types = ["ttf", "otf", "ttc", "otc"].compactMap { UTType(filenameExtension: $0) }
-        guard !types.isEmpty else {
-            showToast("当前系统不支持字体文件选择", in: view)
-            return
-        }
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+        let allowed = types.isEmpty ? [UTType.data] : types
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: allowed, asCopy: true)
         picker.delegate = self
         picker.allowsMultipleSelection = false
         present(picker, animated: true)
@@ -268,6 +265,7 @@ extension AppearanceViewController: UIFontPickerViewControllerDelegate {
 
 extension AppearanceViewController: UIDocumentPickerDelegate {
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        controller.dismiss(animated: true)
         guard let url = urls.first else { return }
         do {
             let name = try FontStore.shared.importFont(from: url)
