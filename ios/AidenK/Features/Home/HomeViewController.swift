@@ -32,6 +32,8 @@ final class HomeViewController: UIViewController {
     private let channelBar = UIScrollView()
     private let channelStack = UIStackView()
     private var channelBarHeight: NSLayoutConstraint?
+    private var platformBarHeight: NSLayoutConstraint?
+    private var appliedWide: Bool?
     private var collectionView: UICollectionView!
     private let spinner = UIActivityIndicatorView(style: .large)
     private let emptyLabel = UILabel()
@@ -69,6 +71,7 @@ final class HomeViewController: UIViewController {
             emptyLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -40)
         ])
 
+        AppRouter.selectPlatform = { [weak self] id in self?.applyPlatform(id) }
         refreshPlatformBar()
         PlatformCatalog.shared.refresh { [weak self] in
             self?.platformsDidChange()
@@ -111,6 +114,11 @@ final class HomeViewController: UIViewController {
         rebuild()
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateBarLayout()
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
@@ -132,11 +140,13 @@ final class HomeViewController: UIViewController {
         platformStack.spacing = 8
         platformStack.translatesAutoresizingMaskIntoConstraints = false
         platformBar.addSubview(platformStack)
+        let pHeight = platformBar.heightAnchor.constraint(equalToConstant: 46)
+        platformBarHeight = pHeight
         NSLayoutConstraint.activate([
             platformBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             platformBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             platformBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            platformBar.heightAnchor.constraint(equalToConstant: 46),
+            pHeight,
             platformStack.leadingAnchor.constraint(equalTo: platformBar.contentLayoutGuide.leadingAnchor, constant: 16),
             platformStack.trailingAnchor.constraint(equalTo: platformBar.contentLayoutGuide.trailingAnchor, constant: -16),
             platformStack.topAnchor.constraint(equalTo: platformBar.contentLayoutGuide.topAnchor, constant: 6),
@@ -470,6 +480,7 @@ final class HomeViewController: UIViewController {
 
     private func refreshPlatformBar() {
         platformStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        platformBar.isHidden = usesSidebar
         let allSelected = selectedPlatform == nil
         platformStack.addArrangedSubview(makeChip(title: "全部", selected: allSelected, accent: Theme.appAccent, target: self, action: #selector(selectAllPlatforms)))
         for platform in platforms {
@@ -482,18 +493,91 @@ final class HomeViewController: UIViewController {
 
     private func rebuildChannelBar() {
         channelStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let wide = usesSidebar
+        if wide {
+            channelStack.addArrangedSubview(makeModeChip())
+        }
         guard let platform = selectedPlatform else {
-            channelBarHeight?.constant = 0
-            channelBar.isHidden = true
+            let show = wide
+            channelBarHeight?.constant = show ? 38 : 0
+            channelBar.isHidden = !show
             return
         }
         let channels = channelsByMode[platform.id] ?? []
-        channelBarHeight?.constant = channels.isEmpty ? 0 : 38
-        channelBar.isHidden = channels.isEmpty
+        channelBarHeight?.constant = (channels.isEmpty && !wide) ? 0 : 38
+        channelBar.isHidden = channels.isEmpty && !wide
         for tab in channels {
             let selected = channel(for: platform) == tab.id
             channelStack.addArrangedSubview(makeChip(title: tab.title, selected: selected, accent: platform.accent, target: self, action: #selector(selectChannel(_:))))
             channelStack.arrangedSubviews.last?.accessibilityIdentifier = tab.id
+        }
+    }
+
+    private var usesSidebar: Bool {
+        traitCollection.horizontalSizeClass == .regular && view.bounds.width >= 760
+    }
+
+    private func updateBarLayout() {
+        let wide = usesSidebar
+        guard appliedWide != wide else { return }
+        appliedWide = wide
+        platformBarHeight?.constant = wide ? 0 : 46
+        platformBar.isHidden = wide
+        rebuildChannelBar()
+    }
+
+    private func makeModeChip() -> UIButton {
+        let platform = selectedPlatform
+        let button = UIButton(type: .system)
+        var config = UIButton.Configuration.gray()
+        config.title = platform?.title ?? "全部平台"
+        config.image = UIImage(systemName: "chevron.down")
+        config.imagePlacement = .trailing
+        config.imagePadding = 6
+        config.baseForegroundColor = Theme.textPrimary
+        config.background.backgroundColor = Theme.elevated
+        config.background.strokeColor = Theme.separator
+        config.background.strokeWidth = 0.5
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 10)
+        button.configuration = config
+        button.titleLabel?.font = Theme.exactFont(ofSize: 13, weight: .semibold)
+        button.showsMenuAsPrimaryAction = true
+        button.menu = platformMenu()
+        return button
+    }
+
+    private func platformMenu() -> UIMenu {
+        var actions: [UIAction] = []
+        for platform in platforms {
+            actions.append(UIAction(title: platform.title,
+                                    image: UIImage(systemName: "play.rectangle"),
+                                    state: selectedPlatform?.id == platform.id ? .on : .off) { [weak self] _ in
+                self?.applyPlatform(platform.id)
+            })
+        }
+        return UIMenu(title: "切换平台", children: actions)
+    }
+
+    private func applyPlatform(_ id: String) {
+        guard let platform = platforms.first(where: { $0.id == id }) else { return }
+        if let url = platform.webURL {
+            let controller = WebPlatformViewController(title: platform.title, url: url, accent: platform.accent)
+            let nav = UINavigationController(rootViewController: controller)
+            nav.modalPresentationStyle = .pageSheet
+            present(nav, animated: true)
+            return
+        }
+        selectedPlatformId = platform.id
+        selectedChannel[platform.id] = selectedChannel[platform.id] ?? platform.defaultChannel
+        refreshPlatformBar()
+        loadChannels(for: platform)
+        sections = []
+        collectionView.reloadData()
+        if pages[platform.id] == nil {
+            loadFeed(platform, channel: channel(for: platform), cursor: nil, replace: true)
+        } else {
+            rebuild()
         }
     }
 
@@ -515,17 +599,7 @@ final class HomeViewController: UIViewController {
             present(nav, animated: true)
             return
         }
-        selectedPlatformId = platform.id
-        selectedChannel[platform.id] = selectedChannel[platform.id] ?? platform.defaultChannel
-        refreshPlatformBar()
-        loadChannels(for: platform)
-        sections = []
-        collectionView.reloadData()
-        if pages[platform.id] == nil {
-            loadFeed(platform, channel: channel(for: platform), cursor: nil, replace: true)
-        } else {
-            rebuild()
-        }
+        applyPlatform(platform.id)
     }
 
     @objc private func selectChannel(_ sender: UIButton) {

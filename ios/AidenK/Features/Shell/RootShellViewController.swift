@@ -3,6 +3,8 @@ import UIKit
 enum AppRouter {
     /// Set by the shell; pages use this instead of reaching into a tab bar.
     static var selectTab: ((Int) -> Void)?
+    /// The iPad rail can switch the home feed without reaching into the page.
+    static var selectPlatform: ((String) -> Void)?
 }
 
 /// Root container: one shared background, a hidden system tab bar, six
@@ -14,6 +16,9 @@ final class RootShellViewController: UIViewController {
     private let tabs = UITabBarController()
     private var navs: [UINavigationController] = []
     private var navBar: FloatingNavBar!
+    private let sidebar = SidebarView()
+    private var sidebarLeading: NSLayoutConstraint!
+    private var sidebarLayout = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -35,11 +40,29 @@ final class RootShellViewController: UIViewController {
         view.addSubview(tabs.view)
         NSLayoutConstraint.activate([
             tabs.view.topAnchor.constraint(equalTo: view.topAnchor),
-            tabs.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tabs.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tabs.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         tabs.didMove(toParent: self)
+
+        // iPad uses MyDouyin's left rail; iPhone keeps the floating pill.
+        sidebar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(sidebar)
+        sidebar.isHidden = true
+        sidebar.onSelectPage = { [weak self] index in self?.select(index) }
+        sidebar.onSelectPlatform = { [weak self] id in
+            AppRouter.selectPlatform?(id)
+            self?.select(0)
+        }
+        sidebar.onShowAllPlatforms = { [weak self] in self?.presentPlatformPanel() }
+        NSLayoutConstraint.activate([
+            sidebar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            sidebar.topAnchor.constraint(equalTo: view.topAnchor),
+            sidebar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            sidebar.widthAnchor.constraint(equalToConstant: SidebarView.width)
+        ])
+        sidebarLeading = tabs.view.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        sidebarLeading.isActive = true
 
         // Put the shared artwork inside the tab controller, above its opaque
         // container background but below the navigation stacks. This keeps the
@@ -56,6 +79,7 @@ final class RootShellViewController: UIViewController {
 
         buildPages()
         buildNavBar()
+        updateLayoutMode()
 
         AppRouter.selectTab = { [weak self] index in
             self?.select(index)
@@ -91,7 +115,9 @@ final class RootShellViewController: UIViewController {
         }
         tabs.view.sendSubviewToBack(background)
         clearNavigationContainerBackgrounds()
+        updateLayoutMode()
         if navBar != nil { view.bringSubviewToFront(navBar) }
+        view.bringSubviewToFront(sidebar)
     }
 
     /// UINavigationController wraps each page in private container views whose
@@ -213,7 +239,8 @@ final class RootShellViewController: UIViewController {
         tabs.selectedIndex = index
         navBar?.setSelected(index, animated: true)
         let isRoot = navs[index].viewControllers.count == 1
-        navBar?.isHidden = !isRoot
+        navBar?.isHidden = sidebarLayout || !isRoot
+        sidebar.setSelected(page: index)
         navs[index].setNavigationBarHidden(isRoot, animated: false)
         tabs.tabBar.isHidden = true
     }
@@ -227,6 +254,7 @@ final class RootShellViewController: UIViewController {
             ? current
             : (visible.first?.pageIndex ?? 0)
         buildNavBar()
+        sidebar.refresh()
         select(target)
     }
 
@@ -234,6 +262,7 @@ final class RootShellViewController: UIViewController {
         applyInterfaceStyle()
         background.refresh()
         navBar?.refreshStyle()
+        sidebar.refresh()
         configureAllNavigationBars()
     }
 
@@ -245,11 +274,44 @@ final class RootShellViewController: UIViewController {
         navs.removeAll()
         buildPages()
         buildNavBar()
+        sidebar.refresh()
         select(current)
     }
 
     private func configureAllNavigationBars() {
         navs.forEach { configure($0.navigationBar) }
+    }
+
+    private func updateLayoutMode() {
+        let next = traitCollection.horizontalSizeClass == .regular && view.bounds.width >= 760
+        if next == sidebarLayout, sidebar.isHidden == !next { return }
+        sidebarLayout = next
+        sidebar.isHidden = !next
+        sidebarLeading.constant = next ? SidebarView.width : 0
+        sidebar.refresh()
+        for nav in navs {
+            nav.additionalSafeAreaInsets.top = next ? 8 : 56
+        }
+        if let selected = navs[safe: tabs.selectedIndex] {
+            let isRoot = selected.viewControllers.count == 1
+            navBar?.isHidden = next || !isRoot
+        }
+    }
+
+    private func presentPlatformPanel() {
+        let sheet = UIAlertController(title: "选择平台", message: nil, preferredStyle: .actionSheet)
+        for platform in PlatformCatalog.shared.platforms {
+            sheet.addAction(UIAlertAction(title: platform.title, style: .default) { [weak self] _ in
+                AppRouter.selectPlatform?(platform.id)
+                self?.select(0)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "取消", style: .cancel))
+        if let popover = sheet.popoverPresentationController {
+            popover.sourceView = sidebar.anchorView
+            popover.sourceRect = sidebar.anchorView.bounds
+        }
+        present(sheet, animated: true)
     }
 
     private func presentSubscription() {
@@ -282,7 +344,7 @@ extension RootShellViewController: UINavigationControllerDelegate {
         guard let index = navs.firstIndex(where: { $0 === navigationController }),
               index == tabs.selectedIndex else { return }
         let isRoot = navigationController.viewControllers.first === viewController
-        navBar?.isHidden = !isRoot
+        navBar?.isHidden = sidebarLayout || !isRoot
         navigationController.setNavigationBarHidden(isRoot, animated: animated)
     }
 }
