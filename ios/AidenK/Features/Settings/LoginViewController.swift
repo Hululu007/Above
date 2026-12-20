@@ -1,9 +1,12 @@
 import UIKit
 
-/// 抖音's login page: scan a QR (when the core can mint one) or paste the
-/// Cookie exported from a browser. 红果 and 人人 don't need it.
+/// One platform's login page. The core tells us whether a platform can mint a
+/// QR code, accept a pasted Cookie, or both; the page only shows what it can
+/// actually do. 抖音、B站、小红书、微信读书、喜马拉雅、TikTok、番茄、懂片帝 all
+/// share this page instead of one bespoke screen per site.
 final class LoginViewController: UIViewController {
     private let mode: String
+
     private let qrImage = UIImageView()
     private let qrHint = UILabel()
     private let qrButton = UIButton(type: .system)
@@ -11,9 +14,15 @@ final class LoginViewController: UIViewController {
     private let cookiePlaceholder = UILabel()
     private let importButton = UIButton(type: .system)
     private let stateLabel = UILabel()
+    private let logoutButton = UIButton(type: .system)
+
+    private let qrCard = UIView()
+    private let cookieCard = UIView()
+
     private var pollTimer: Timer?
     private var sessionId: String?
     private var polling = false
+    private var authState: AuthState?
 
     init(mode: String) {
         self.mode = mode
@@ -24,10 +33,13 @@ final class LoginViewController: UIViewController {
 
     deinit { pollTimer?.invalidate() }
 
+    private var platformName: String { Theme.name(for: mode) }
+    private var accent: UIColor { Theme.accent(for: mode) }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.background
-        title = "\(Theme.name(for: mode)) 登录"
+        title = "\(platformName) 登录"
         navigationItem.largeTitleDisplayMode = .never
 
         let scroll = UIScrollView()
@@ -57,18 +69,46 @@ final class LoginViewController: UIViewController {
         stateLabel.font = .systemFont(ofSize: 13, weight: .medium)
         stateLabel.textColor = Theme.textSecondary
         stateLabel.numberOfLines = 0
-        stateLabel.text = "登录后可以看抖音推荐、关注和评论。"
+        stateLabel.text = "正在读取登录状态…"
         stack.addArrangedSubview(stateLabel)
 
-        // QR card
-        let qrCard = UIView()
+        buildQRCard()
+        stack.addArrangedSubview(qrCard)
+        buildCookieCard()
+        stack.addArrangedSubview(cookieCard)
+
+        logoutButton.setTitle("退出登录", for: .normal)
+        logoutButton.setTitleColor(.white, for: .normal)
+        logoutButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        logoutButton.backgroundColor = UIColor(white: 1, alpha: 0.10)
+        logoutButton.layer.cornerRadius = 18
+        logoutButton.layer.borderWidth = 1
+        logoutButton.layer.borderColor = Theme.separator.cgColor
+        logoutButton.translatesAutoresizingMaskIntoConstraints = false
+        logoutButton.heightAnchor.constraint(equalToConstant: 38).isActive = true
+        logoutButton.addTarget(self, action: #selector(logoutTapped), for: .touchUpInside)
+        logoutButton.isHidden = true
+        stack.addArrangedSubview(logoutButton)
+
+        cookieField.delegate = self
+        refreshState()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        pollTimer?.invalidate()
+    }
+
+    // MARK: - Cards
+
+    private func buildQRCard() {
         qrCard.backgroundColor = Theme.elevated
         qrCard.layer.cornerRadius = Theme.corner
         qrCard.layer.cornerCurve = .continuous
         qrCard.translatesAutoresizingMaskIntoConstraints = false
 
         let qrTitle = UILabel()
-        qrTitle.text = "扫码登录"
+        qrTitle.text = "\(platformName) 扫码登录"
         qrTitle.font = .systemFont(ofSize: 16, weight: .bold)
         qrTitle.textColor = Theme.textPrimary
         qrTitle.translatesAutoresizingMaskIntoConstraints = false
@@ -85,13 +125,14 @@ final class LoginViewController: UIViewController {
         qrHint.textColor = Theme.textTertiary
         qrHint.numberOfLines = 0
         qrHint.textAlignment = .center
+        qrHint.text = "正在获取二维码…"
         qrHint.translatesAutoresizingMaskIntoConstraints = false
         qrCard.addSubview(qrHint)
 
         qrButton.setTitle("刷新二维码", for: .normal)
         qrButton.setTitleColor(.white, for: .normal)
         qrButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
-        qrButton.backgroundColor = Theme.douyin
+        qrButton.backgroundColor = accent
         qrButton.layer.cornerRadius = 18
         qrButton.translatesAutoresizingMaskIntoConstraints = false
         qrButton.addTarget(self, action: #selector(refreshQR), for: .touchUpInside)
@@ -113,10 +154,9 @@ final class LoginViewController: UIViewController {
             qrButton.widthAnchor.constraint(equalToConstant: 140),
             qrButton.bottomAnchor.constraint(equalTo: qrCard.bottomAnchor, constant: -16)
         ])
-        stack.addArrangedSubview(qrCard)
+    }
 
-        // Cookie card
-        let cookieCard = UIView()
+    private func buildCookieCard() {
         cookieCard.backgroundColor = Theme.elevated
         cookieCard.layer.cornerRadius = Theme.corner
         cookieCard.layer.cornerCurve = .continuous
@@ -130,7 +170,7 @@ final class LoginViewController: UIViewController {
         cookieCard.addSubview(cookieTitle)
 
         let cookieHint = UILabel()
-        cookieHint.text = "电脑浏览器打开 douyin.com 并登录，从开发者工具复制 Cookie（含 sessionid），整段粘贴到这里。"
+        cookieHint.text = cookieHintText
         cookieHint.font = .systemFont(ofSize: 12)
         cookieHint.textColor = Theme.textTertiary
         cookieHint.numberOfLines = 0
@@ -147,7 +187,7 @@ final class LoginViewController: UIViewController {
         cookieField.translatesAutoresizingMaskIntoConstraints = false
         cookieCard.addSubview(cookieField)
 
-        cookiePlaceholder.text = "sessionid=…; ttwid=…; odin_tt=…"
+        cookiePlaceholder.text = "粘贴整段 Cookie…"
         cookiePlaceholder.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         cookiePlaceholder.textColor = Theme.textTertiary
         cookiePlaceholder.translatesAutoresizingMaskIntoConstraints = false
@@ -156,7 +196,7 @@ final class LoginViewController: UIViewController {
         importButton.setTitle("导入并登录", for: .normal)
         importButton.setTitleColor(.white, for: .normal)
         importButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
-        importButton.backgroundColor = Theme.douyin
+        importButton.backgroundColor = accent
         importButton.layer.cornerRadius = 18
         importButton.translatesAutoresizingMaskIntoConstraints = false
         importButton.addTarget(self, action: #selector(importTapped), for: .touchUpInside)
@@ -180,29 +220,84 @@ final class LoginViewController: UIViewController {
             importButton.widthAnchor.constraint(equalToConstant: 140),
             importButton.bottomAnchor.constraint(equalTo: cookieCard.bottomAnchor, constant: -16)
         ])
-        stack.addArrangedSubview(cookieCard)
-
-        cookieField.delegate = self
-
-        refreshState()
-        startQR()
     }
 
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        pollTimer?.invalidate()
+    private var cookieHintText: String {
+        switch mode {
+        case "douyin":
+            return "电脑浏览器打开 douyin.com 并登录，从开发者工具复制 Cookie（含 sessionid），整段粘贴到这里。"
+        case "bili":
+            return "电脑浏览器登录 bilibili.com，复制含 SESSDATA、bili_jct、DedeUserID 的整段 Cookie。"
+        case "tiktok":
+            return "浏览器登录 tiktok.com，复制整段 Cookie；登录后可看关注流。"
+        case "fanqie":
+            return "浏览器登录 fanqienovel.com，复制整段 Cookie；登录后可同步书架和阅读进度。"
+        case "ximalaya":
+            return "浏览器登录 ximalaya.com，复制整段 Cookie；登录后可同步订阅和播放记录。"
+        case "weread":
+            return "浏览器登录 weread.qq.com，复制整段 Cookie；登录后可同步书架、笔记和阅读进度。"
+        case "xhs":
+            return "浏览器登录 xiaohongshu.com，复制整段 Cookie；扫码登录也可直接使用。"
+        case "dongpian":
+            return "浏览器登录懂片帝后，复制整段 Cookie；登录后可看会员与收藏内容。"
+        default:
+            return "在浏览器登录 \(platformName) 后，复制整段 Cookie 粘贴到这里。"
+        }
     }
+
+    // MARK: - State
 
     private func refreshState() {
         CoreAPI.shared.authStatus { [weak self] result in
-            guard let self, case .success(let modes) = result, let state = modes[self.mode] else { return }
-            if state.signedIn == true {
-                self.stateLabel.text = "已登录" + (state.account?.isEmpty == false ? "：\(state.account!)" : "")
+            guard let self else { return }
+            switch result {
+            case .success(let modes):
+                self.apply(modes[self.mode])
+            case .failure(let error):
+                self.authState = nil
+                self.stateLabel.text = "读取登录状态失败：\(error.localizedDescription)"
+                self.qrCard.isHidden = true
+                self.cookieCard.isHidden = true
+                self.logoutButton.isHidden = true
             }
         }
     }
 
+    private func apply(_ state: AuthState?) {
+        authState = state
+        let canQR = state?.canQr == true
+        let canImport = state?.canImport == true
+        let signedIn = state?.signedIn == true
+
+        qrCard.isHidden = !canQR
+        cookieCard.isHidden = !canImport
+        logoutButton.isHidden = !signedIn
+
+        if signedIn {
+            let account = state?.account?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            stateLabel.text = account.isEmpty ? "已登录" : "已登录 · \(account)"
+        } else if canQR || canImport {
+            stateLabel.text = "未登录 · " + (canQR && canImport ? "扫码或导入 Cookie 登录" : (canQR ? "扫码登录" : "导入 Cookie 登录"))
+        } else {
+            stateLabel.text = "\(platformName) 免登录，直接返回使用。"
+        }
+
+        if canQR, sessionId == nil {
+            startQR()
+        }
+        if !canQR {
+            pollTimer?.invalidate()
+        }
+    }
+
+    // MARK: - QR
+
     private func startQR() {
+        guard authState?.canQr == true else { return }
+        startQRRequest()
+    }
+
+    private func startQRRequest() {
         qrHint.text = "正在获取二维码…"
         qrImage.image = nil
         CoreAPI.shared.qrStart(mode: mode) { [weak self] result in
@@ -210,7 +305,7 @@ final class LoginViewController: UIViewController {
             switch result {
             case .success(let start):
                 self.sessionId = start.sessionId
-                self.qrHint.text = start.hint ?? "打开抖音 App 扫一扫"
+                self.qrHint.text = start.hint ?? "用 \(self.platformName) App 扫一扫"
                 if let raw = start.qrUrl, let url = CoreAPI.shared.imageURL(raw: raw, source: self.mode) {
                     self.qrImage.setImage(url)
                 } else {
@@ -266,7 +361,9 @@ final class LoginViewController: UIViewController {
     }
 
     @objc private func refreshQR() {
-        startQR()
+        guard authState?.canQr == true else { return }
+        sessionId = nil
+        startQRRequest()
     }
 
     @objc private func importTapped() {
@@ -287,6 +384,24 @@ final class LoginViewController: UIViewController {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
                     self.navigationController?.popViewController(animated: true)
                 }
+            case .failure(let error):
+                showToast(error.localizedDescription, in: self.view)
+            }
+        }
+    }
+
+    @objc private func logoutTapped() {
+        logoutButton.isEnabled = false
+        CoreAPI.shared.logout(mode: mode) { [weak self] result in
+            guard let self else { return }
+            self.logoutButton.isEnabled = true
+            switch result {
+            case .success:
+                self.sessionId = nil
+                self.stateLabel.text = "已退出登录"
+                NotificationCenter.default.post(name: .aidenkAuthChanged, object: nil)
+                showToast("已退出登录", in: self.view)
+                self.refreshState()
             case .failure(let error):
                 showToast(error.localizedDescription, in: self.view)
             }

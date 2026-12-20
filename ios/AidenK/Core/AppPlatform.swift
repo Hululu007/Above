@@ -21,6 +21,30 @@ struct AppPlatform {
                     isPlugin: false, supportsSearch: true, iconURL: nil),
         AppPlatform(id: "renren", title: "人人影视", tagline: "精选剧集",
                     defaultChannel: "home", accent: Theme.renren,
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "bili", title: "哔哩哔哩", tagline: "弹幕与番剧",
+                    defaultChannel: "home", accent: Theme.bili,
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "tiktok", title: "TikTok", tagline: "海外短视频",
+                    defaultChannel: "foryou", accent: Theme.tiktok,
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "tvbox", title: "TVBox", tagline: "自建片源",
+                    defaultChannel: "discover", accent: Theme.tvbox,
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "dongpian", title: "懂片帝", tagline: "影视聚合",
+                    defaultChannel: "home", accent: Theme.dongpian,
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "fanqie", title: "番茄小说", tagline: "小说与漫剧",
+                    defaultChannel: "discover", accent: Theme.fanqie,
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "weread", title: "微信读书", tagline: "出版书与笔记",
+                    defaultChannel: "shelf", accent: Theme.weread,
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "ximalaya", title: "喜马拉雅", tagline: "有声书与播客",
+                    defaultChannel: "home", accent: Theme.ximalaya,
+                    isPlugin: false, supportsSearch: true, iconURL: nil),
+        AppPlatform(id: "xhs", title: "小红书", tagline: "笔记与视频",
+                    defaultChannel: "explore", accent: Theme.xhs,
                     isPlugin: false, supportsSearch: true, iconURL: nil)
     ]
 }
@@ -32,6 +56,7 @@ final class PlatformCatalog {
 
     private(set) var platforms: [AppPlatform] = AppPlatform.builtins
     private var refreshing = false
+    private var officialInstallTried = false
     private var waiters: [() -> Void] = []
 
     private init() {}
@@ -66,11 +91,23 @@ final class PlatformCatalog {
             // plugins the user actually added should become extra platforms.
             CoreAPI.shared.installedPlugins { pluginResult in
                 var builtin: Set<String> = []
+                var installedIDs: Set<String> = []
                 if case .success(let installed) = pluginResult {
                     builtin = Set(installed.filter { $0.builtin == true }.map { $0.id })
+                    installedIDs = Set(installed.compactMap { $0.id })
                 }
                 let changed = self.apply(modes, builtinIDs: builtin)
                 self.finish(changed)
+
+                // 小红书 ships inside the core as an official seed, but unlike
+                // 懂片帝/微信读书 it is mounted on demand. Pull that seed once so
+                // the platform is really built in for a fresh install.
+                if !self.officialInstallTried, !installedIDs.contains("xhs") {
+                    self.officialInstallTried = true
+                    CoreAPI.shared.installMarketPlugin(id: "xhs") { _ in
+                        self.refresh()
+                    }
+                }
             }
         }
     }

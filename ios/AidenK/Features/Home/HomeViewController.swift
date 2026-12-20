@@ -1,8 +1,8 @@
 import UIKit
 
-/// The unified home: one screen that mixes 抖音、红果短剧 and 人人影视. "全部"
-/// interleaves the three feeds; picking a platform narrows the same page to
-/// that site's real channels.
+/// The unified home: one screen that mixes all built-in platforms. "全部"
+/// interleaves their feeds; picking a platform narrows the same page to that
+/// site's real channels.
 final class HomeViewController: UIViewController {
 
     private enum HomeSection {

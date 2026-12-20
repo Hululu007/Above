@@ -16,6 +16,14 @@ enum Theme {
     static let douyin = UIColor(hex: 0xFE2C55)
     static let hongguo = UIColor(hex: 0xFF6A1A)
     static let renren = UIColor(hex: 0x2FA8FF)
+    static let bili = UIColor(hex: 0xFB7299)
+    static let tiktok = UIColor(hex: 0x25F4EE)
+    static let tvbox = UIColor(hex: 0x0EA5E9)
+    static let dongpian = UIColor(hex: 0x8B5CF6)
+    static let fanqie = UIColor(hex: 0xFA541C)
+    static let weread = UIColor(hex: 0x1B6FF2)
+    static let ximalaya = UIColor(hex: 0xF86442)
+    static let xhs = UIColor(hex: 0xFF2442)
 
     static let corner: CGFloat = 14
     static let posterCorner: CGFloat = 12
@@ -25,6 +33,14 @@ enum Theme {
         case "douyin": return douyin
         case "hongguo": return hongguo
         case "renren": return renren
+        case "bili": return bili
+        case "tiktok": return tiktok
+        case "tvbox": return tvbox
+        case "dongpian": return dongpian
+        case "fanqie": return fanqie
+        case "weread": return weread
+        case "ximalaya": return ximalaya
+        case "xhs": return xhs
         default: return accent
         }
     }
@@ -34,6 +50,14 @@ enum Theme {
         case "douyin": return "抖音"
         case "hongguo": return "红果短剧"
         case "renren": return "人人影视"
+        case "bili": return "哔哩哔哩"
+        case "tiktok": return "TikTok"
+        case "tvbox": return "TVBox"
+        case "dongpian": return "懂片帝"
+        case "fanqie": return "番茄小说"
+        case "weread": return "微信读书"
+        case "ximalaya": return "喜马拉雅"
+        case "xhs": return "小红书"
         default: return PlatformCatalog.shared.title(for: mode) ?? mode
         }
     }
@@ -43,6 +67,14 @@ enum Theme {
         case "douyin": return "抖音"
         case "hongguo": return "红果"
         case "renren": return "人人"
+        case "bili": return "B站"
+        case "tiktok": return "TikTok"
+        case "tvbox": return "TVBox"
+        case "dongpian": return "懂片帝"
+        case "fanqie": return "番茄"
+        case "weread": return "微信读书"
+        case "ximalaya": return "喜马拉雅"
+        case "xhs": return "小红书"
         default: return mode
         }
     }

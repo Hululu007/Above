@@ -1,15 +1,11 @@
 import UIKit
 
-/// Accounts and app info. Each platform row shows whether it needs a login;
-/// only 抖音 has one in this build.
+/// Accounts and app info. Every platform that the core can sign in to gets a
+/// row here and shares the same generic login page.
 final class SettingsViewController: UIViewController {
     private let table = UITableView(frame: .zero, style: .insetGrouped)
     private var auth: [String: AuthState] = [:]
-    private let modes = [
-        ("douyin", "抖音", "扫码或导入 Cookie 登录"),
-        ("hongguo", "红果短剧", "免登录，直接刷剧"),
-        ("renren", "人人影视", "免登录，直接看片")
-    ]
+    private var platforms: [AppPlatform] { PlatformCatalog.shared.platforms }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -39,6 +35,10 @@ final class SettingsViewController: UIViewController {
         headerSubtitle.textColor = Theme.textTertiary
         header.addSubview(headerSubtitle)
         table.tableHeaderView = header
+
+        PlatformCatalog.shared.refresh { [weak self] in
+            self?.table.reloadData()
+        }
 
         NSLayoutConstraint.activate([
             table.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
@@ -78,10 +78,16 @@ final class SettingsViewController: UIViewController {
     }
 
     private func status(for mode: String) -> String {
-        if let state = auth[mode], state.signedIn == true {
+        guard let state = auth[mode] else { return "读取中…" }
+        if state.signedIn == true {
             return state.account?.isEmpty == false ? "已登录 · \(state.account!)" : "已登录"
         }
-        return mode == "douyin" ? "未登录" : "免登录"
+        return state.canQr == true || state.canImport == true ? "未登录" : "免登录"
+    }
+
+    private func canLogin(_ mode: String) -> Bool {
+        guard let state = auth[mode] else { return false }
+        return state.canQr == true || state.canImport == true
     }
 }
 
@@ -91,7 +97,7 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
         case 0: return 1
-        case 1: return modes.count
+        case 1: return platforms.count
         case 2, 3: return 1
         default: return 3
         }
@@ -123,11 +129,11 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             cell.accessoryView = accessoryLabel(AppearanceStore.shared.summary)
             cell.selectionStyle = .default
         case 1:
-            let mode = modes[indexPath.row]
-            cell.textLabel?.text = mode.1
+            let platform = platforms[indexPath.row]
+            cell.textLabel?.text = platform.title
             cell.detailTextLabel?.text = nil
             let label = UILabel()
-            label.text = status(for: mode.0)
+            label.text = status(for: platform.id)
             label.font = .systemFont(ofSize: 12)
             label.textColor = Theme.textTertiary
             label.sizeToFit()
@@ -144,14 +150,15 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
         default:
             if indexPath.row == 0 {
                 cell.textLabel?.text = "版本"
-                cell.accessoryView = accessoryLabel(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.2")
+                cell.accessoryView = accessoryLabel(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.3")
             } else if indexPath.row == 1 {
                 cell.textLabel?.text = "聚合内核"
                 cell.accessoryView = accessoryLabel(CoreRuntime.shared.statusText)
             } else {
                 cell.textLabel?.text = "平台"
-                let plugins = PlatformCatalog.shared.platforms.filter { $0.isPlugin }.count
-                let base = "3 个内置平台"
+                let builtins = platforms.filter { !$0.isPlugin }.count
+                let plugins = platforms.filter { $0.isPlugin }.count
+                let base = "\(builtins) 个内置平台"
                 cell.accessoryView = accessoryLabel(plugins > 0 ? "\(base) · \(plugins) 个插件" : base)
             }
         }
@@ -172,11 +179,11 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
         if indexPath.section == 0 {
             navigationController?.pushViewController(AppearanceViewController(), animated: true)
         } else if indexPath.section == 1 {
-            let mode = modes[indexPath.row]
-            if mode.0 == "douyin" {
-                navigationController?.pushViewController(LoginViewController(mode: mode.0), animated: true)
+            let platform = platforms[indexPath.row]
+            if canLogin(platform.id) {
+                navigationController?.pushViewController(LoginViewController(mode: platform.id), animated: true)
             } else {
-                showToast("\(mode.1) 免登录，直接看", in: view)
+                showToast("\(platform.title) 免登录，直接看", in: view)
             }
         } else if indexPath.section == 2 {
             navigationController?.pushViewController(PluginListViewController(), animated: true)
